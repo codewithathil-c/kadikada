@@ -1,5 +1,5 @@
 import { createContext, forwardRef, useCallback, useContext, useState, type ReactNode } from "react";
-import { Loader2, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/strings";
 
@@ -142,3 +142,24 @@ export function useAction() {
   }, [toast]);
   return { run, busy };
 }
+
+export function Alert({ tone, children }: { tone: "error" | "info"; children: ReactNode }) {
+  return (
+    <div role={tone === "error" ? "alert" : "status"}
+      className={cn("rounded-lg p-3 text-sm", tone === "error" ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800")}>{children}</div>
+  );
+}
+
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">>(({ className, ...p }, ref) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input ref={ref} type={show ? "text" : "password"} className={cn(field, "pr-12", className)} {...p} />
+      <button type="button" tabIndex={-1} onClick={() => setShow(!show)} aria-label={show ? T.auth.hidePassword : T.auth.showPassword}
+        className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-2 text-black/50 hover:bg-black/5">
+        {show ? <EyeOff size={20} /> : <Eye size={20} />}
+      </button>
+    </div>
+  );
+});
+PasswordInput.displayName = "PasswordInput";

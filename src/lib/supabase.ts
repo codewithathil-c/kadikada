@@ -13,3 +13,13 @@ export function unwrap<T>(r: { data: T | null; error: { message: string } | null
   if (r.error) throw new Error(r.error.message);
   return r.data as T;
 }
+
+/** Which login methods the Supabase project has switched on (public endpoint). Returns null if it can't be read. */
+export async function fetchAuthSettings(): Promise<{ google: boolean; signupOpen: boolean } | null> {
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key ?? "" } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return { google: !!j?.external?.google, signupOpen: !j?.disable_signup };
+  } catch { return null; }
+}

@@ -12,6 +12,8 @@ import { T } from "@/lib/strings";
 import Setup from "@/pages/Setup";
 import Login from "@/pages/Login";
 import Onboarding, { profileComplete } from "@/pages/Onboarding";
+import ResetPassword from "@/pages/ResetPassword";
+import { Button } from "@/components/ui/button";
 import Notifications from "@/pages/Notifications";
 import Menu from "@/pages/customer/Menu";
 const Cart = lazy(() => import("@/pages/customer/Cart"));
@@ -79,9 +81,20 @@ function CustomerRoutes() {
 }
 
 function AppRoutes() {
-  const { session, profile, role, loading } = useAuth();
+  const { session, profile, role, loading, loadError, recovery, refresh, signOut } = useAuth();
   if (loading) return <Loading />;
   if (!session) return <Routes><Route path="*" element={<Login />} /></Routes>;
+  if (recovery) return <ResetPassword />;
+  if (loadError || !profile) return (
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6 text-center">
+      <div className="text-5xl">🛠️</div>
+      <h1 className="text-xl font-bold">{T.auth.setupTitle}</h1>
+      <p className="text-black/70">{T.auth.setupHint}</p>
+      {loadError && <p className="break-words rounded-lg bg-black/5 p-3 text-left text-xs text-black/60">{loadError}</p>}
+      <Button onClick={refresh}>{T.auth.tryAgain}</Button>
+      <Button variant="outline" onClick={signOut}>{T.common.signOut}</Button>
+    </div>
+  );
   if (!profileComplete(profile)) return <Onboarding />;
   // Each role only has its own routes mounted, so other panels are unreachable (the database enforces it too).
   if (role === "admin") return (

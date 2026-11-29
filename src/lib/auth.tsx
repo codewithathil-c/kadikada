@@ -1,11 +1,19 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { Profile, Role } from "./types";
 
 interface Ctx {
-  session: Session | null; profile: Profile | null; role: Role | null; loading: boolean;
-  refresh: () => Promise<void>; signOut: () => Promise<void>;
+  session: Session | null; profile: Profile | null; role: Role | null;
+  /** true until we know who the user is AND have their profile — prevents screen flashes after login */
+  loading: boolean;
+  /** set when the profile could not be loaded (e.g. database not set up) */
+  loadError: string | null;
+  /** true while the user arrived from a password-reset email and must choose a new password */
+  recovery: boolean;
+  finishRecovery: () => void;
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 const AuthCtx = createContext<Ctx>(null!);
 export const useAuth = () => useContext(AuthCtx);
@@ -15,34 +23,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState(false);
+  const uidRef = useRef<string | null>(null);
+  const seq = useRef(0); // ignore results of outdated loads
 
-  const load = useCallback(async (s: Session | null) => {
-    if (!s) { setProfile(null); setRole(null); setLoading(false); return; }
-    const [p, r] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", s.user.id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", s.user.id).maybeSingle(),
-    ]);
-    setProfile((p.data as Profile) ?? null);
-    setRole((r.data?.role as Role) ?? "customer");
-    setLoading(false);
+  const fetchBoth = (uid: string) => Promise.all([
+    supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
+    supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
+  ]);
+
+  const load = useCallback(async (s: Session | null, spinner: boolean) => {
+    const my = ++seq.current;
+    if (!s) { setProfile(null); setRole(null); setLoadError(null); setLoading(false); return; }
+    if (spinner) setLoading(true);
+    try {
+      let [p, r] = await fetchBoth(s.user.id);
+      if (p.error) throw p.error;
+      if (!p.data) {
+        // account exists but has no profile row (created before the database was ready): create it, then re-read
+        const fix = await supabase.rpc("ensure_profile");
+        if (fix.error) throw new Error("ensure_profile: " + fix.error.message);
+        [p, r] = await fetchBoth(s.user.id);
+        if (p.error) throw p.error;
+      }
+      if (my !== seq.current) return;
+      setProfile((p.data as Profile) ?? null);
+      setRole((r.data?.role as Role) ?? "customer");
+      setLoadError(null);
+    } catch (e) {
+      if (my !== seq.current) return;
+      setLoadError((e as Error).message);
+    } finally {
+      if (my === seq.current) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); load(data.session); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setTimeout(() => load(s), 0); });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      const uid = s?.user.id ?? null;
+      const changed = uid !== uidRef.current;   // supabase re-emits SIGNED_IN on tab focus: don't flash a spinner for that
+      uidRef.current = uid;
+      setSession(s);
+      setTimeout(() => load(s, changed), 0);   // never call supabase inside this callback directly
+    });
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
   // pick up role/block changes made by the admin when the user returns to the app
   useEffect(() => {
-    const f = () => document.visibilityState === "visible" && session && load(session);
+    const f = () => document.visibilityState === "visible" && session && load(session, false);
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
   }, [session, load]);
 
   const value: Ctx = {
-    session, profile, role, loading,
-    refresh: () => load(session),
+    session, profile, role, loading, loadError, recovery,
+    finishRecovery: () => setRecovery(false),
+    refresh: () => load(session, false),
     signOut: async () => { await supabase.auth.signOut(); },
   };
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;

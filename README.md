@@ -8,9 +8,11 @@ React + TypeScript + Tailwind + Supabase (Postgres, Auth, Storage, Realtime). Ho
 1. **Database** – Supabase dashboard → SQL Editor → paste all of `supabase/migrations/001_kadiveetta.sql` → Run.
    (Creates tables, RLS, the `has_role()` function, the `place_order` and other RPCs, triggers, the `food-photos`
    storage bucket and realtime. Run it on a fresh project; it is not re-runnable.)
+   Then run `supabase/migrations/002_auth_fixes.sql` too (safe to run any time; repairs accounts with a missing profile).
 2. **Auth** – Authentication → Providers: Email is on by default. Enable **Google** (needs a Google OAuth client).
    Authentication → URL Configuration: set *Site URL* to your Vercel URL and add it (and `http://localhost:5173`) to *Redirect URLs*.
-   For quick testing you can turn off "Confirm email".
+   For quick testing you can turn off "Confirm email". The Google button appears automatically once Google is enabled there.
+   Password-reset emails need the same Site URL / Redirect URLs.
 3. **Vercel** – Project → Settings → Environment Variables:
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API). Redeploy.
 

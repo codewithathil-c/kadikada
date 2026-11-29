@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { detachThisDevice } from "./push";
 import type { Profile, Role } from "./types";
 
 interface Ctx {
@@ -82,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session, profile, role, loading, loadError, recovery,
     finishRecovery: () => setRecovery(false),
     refresh: () => load(session, false),
-    signOut: async () => { await supabase.auth.signOut(); },
+    signOut: async () => { await detachThisDevice(); await supabase.auth.signOut(); },
   };
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

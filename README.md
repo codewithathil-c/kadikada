@@ -8,7 +8,7 @@ React + TypeScript + Tailwind + Supabase (Postgres, Auth, Storage, Realtime). Ho
 1. **Database** – Supabase dashboard → SQL Editor → paste all of `supabase/migrations/001_kadiveetta.sql` → Run.
    (Creates tables, RLS, the `has_role()` function, the `place_order` and other RPCs, triggers, the `food-photos`
    storage bucket and realtime. Run it on a fresh project; it is not re-runnable.)
-   Then run `002_auth_fixes.sql` and `003_grants.sql` from the same folder, in that order (both are safe to re-run).
+   Then run `002_auth_fixes.sql`, `003_grants.sql` and `004_push.sql` from the same folder, in that order (all safe to re-run).
    `003_grants.sql` is required on new Supabase projects, otherwise you get "permission denied for table profiles".
 2. **Auth** – Authentication → Providers: Email is on by default. Enable **Google** (needs a Google OAuth client).
    Authentication → URL Configuration: set *Site URL* to your Vercel URL and add it (and `http://localhost:5173`) to *Redirect URLs*.
@@ -16,6 +16,36 @@ React + TypeScript + Tailwind + Supabase (Postgres, Auth, Storage, Realtime). Ho
    Password-reset emails need the same Site URL / Redirect URLs.
 3. **Vercel** – Project → Settings → Environment Variables:
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API). Redeploy.
+
+## Install on phones + phone alerts (push notifications)
+
+The app is an installable PWA (name, icon and splash screen come from `public/manifest.webmanifest` and `public/*.png`).
+Phone alerts use Web Push: every in-app notification (the bell) is also pushed to that person's phones, even when the app is closed.
+Same events as the bell: new order, order ready, order cancelled, item to approve (admin); new order with my items, item approved/rejected (maker);
+order assigned, ready for pickup (delivery); every status change (customer).
+
+One-time setup (about 10 minutes):
+
+1. **Make the keys.** Open any website, press F12, open the **Console** tab, paste the contents of `scripts/generate-vapid-keys.js`
+   and press Enter. It prints a public and a private key. Keep the private key secret.
+2. **Vercel** -> Settings -> Environment Variables: add `VITE_VAPID_PUBLIC_KEY` = the public key. Redeploy.
+3. **Supabase -> SQL Editor:** run `supabase/migrations/004_push.sql`.
+4. **Supabase -> Edge Functions -> Deploy a new function -> "Via Editor":** name it `send-push`, paste the contents of
+   `supabase/functions/send-push/index.ts`, and **turn "Verify JWT" off**. Deploy.
+5. **Edge Functions -> Secrets:** add
+   `VAPID_PUBLIC_KEY` (same public key), `VAPID_PRIVATE_KEY` (the private key), `VAPID_SUBJECT` (`mailto:you@example.com`) and
+   `PUSH_SECRET` (any long random text you invent).
+6. **Connect the database to the function.** In the SQL Editor run this (use your project's ref from its URL, and the same `PUSH_SECRET`):
+   ```sql
+   insert into app_config (key, value) values
+     ('push_url',    'https://YOUR_PROJECT_REF.supabase.co/functions/v1/send-push'),
+     ('push_secret', 'THE_SAME_PUSH_SECRET')
+   on conflict (key) do update set value = excluded.value;
+   ```
+7. **Try it.** Open the app on your phone, tap the bell, **Turn on alerts**, then **Send a test alert** and close the app.
+   iPhone needs iOS 16.4+ and the app installed first (Share -> Add to Home Screen) before alerts can be turned on.
+
+If a test alert never arrives: Supabase -> Edge Functions -> `send-push` -> **Logs** shows why. Until step 6 is done everything else keeps working; only phone alerts are off.
 
 ## Make your account the admin
 

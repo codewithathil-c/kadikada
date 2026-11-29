@@ -1,6 +1,7 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import { Bell, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { PwaBanners } from "@/components/PwaBanners";
 import { useNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/strings";
@@ -50,6 +51,7 @@ export function Layout({ nav }: { nav: NavItem[] }) {
         </header>
         <main className="mx-auto max-w-5xl p-4">
           {profile?.blocked && <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
+          <PwaBanners />
           <Outlet />
         </main>
       </div>

@@ -1,0 +1,3 @@
+# Only used by the Supabase CLI (`supabase functions deploy send-push`). Not needed if you paste the function in the dashboard.
+[functions.send-push]
+verify_jwt = false

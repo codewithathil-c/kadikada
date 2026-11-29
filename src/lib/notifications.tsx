@@ -6,6 +6,7 @@ import { useAuth } from "./auth";
 import { useToast, Sheet } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { T } from "./strings";
+import { syncPush } from "./push";
 import type { Notif } from "./types";
 
 interface Ctx { list: Notif[]; unread: number; markAllRead: () => Promise<void>; markRead: (id: number) => Promise<void> }
@@ -43,6 +44,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     load();
     if (!uid) return;
+    syncPush();   // attach this phone's alerts to whoever just logged in
     const ch = supabase.channel("notif-" + uid)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` }, (p) => {
         const n = p.new as Notif;

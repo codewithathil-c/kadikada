@@ -23,7 +23,7 @@ export const T = {
     resend: "Resend confirmation email", resent: "Confirmation email sent again.",
     newPasswordTitle: "Choose a new password", newPassword: "New password", savePassword: "Save password", passwordUpdated: "Password updated. You are logged in.",
     setupTitle: "We couldn't load your account", setupHint: "The shop database may not be fully set up yet. If you are the owner, run the SQL files in supabase/migrations, then try again.",
-    tryAgain: "Try again", urlError: "Login did not complete",
+    tryAgain: "Try again", setupGrants: "Permission problem: in the Supabase SQL editor, run supabase/migrations/003_grants.sql, then tap Try again.", urlError: "Login did not complete",
     errors: {
       wrongLogin: "Wrong email or password. Please check and try again.",
       unconfirmed: "Please confirm your email first. Open the link we sent you.",

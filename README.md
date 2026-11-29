@@ -47,6 +47,25 @@ One-time setup (about 10 minutes):
 
 If a test alert never arrives: Supabase -> Edge Functions -> `send-push` -> **Logs** shows why. Until step 6 is done everything else keeps working; only phone alerts are off.
 
+## Demo data (to see every screen filled in)
+
+Run `supabase/demo/seed_demo.sql` in the SQL editor (after migrations 001-004). It adds 3 makers, 3 delivery boys, 7 customers
+(one blocked), 18 dishes (approved, pending, rejected, sold out, switched off), 10 days of order history, today's orders in every status,
+earnings, cash waiting to be settled, notifications and an activity log. It shows a table of the demo logins when it finishes.
+
+| Role | Logins (password `Demo@1234`) |
+|---|---|
+| Food makers | `lakshmi@`, `bindu@`, `mary@` |
+| Delivery | `arun@`, `sreejith@` (on duty), `anil@` (off duty) |
+| Customers | `priya@`, `rahul@`, `fathima@`, `joseph@`, `meera@`, `suresh@`, `vishnu@` (blocked) |
+
+All emails end in `demo.kadiveetta.test`. Use your own admin account to see the admin panel (a "Demo Admin" exists only as the actor in the activity log and cannot log in).
+
+* Demo logins stop working automatically after 14 days. The password is public, so remove the data before you open the shop to real customers.
+* Real customers can see and order the demo dishes while demo data exists.
+* No push alerts are sent for demo rows, and none of your own data or settings are changed.
+* To remove everything: run `supabase/demo/remove_demo.sql`. (Delivery areas and categories it added are kept; delete them in Settings if unwanted.)
+
 ## Make your account the admin
 
 Sign up in the app first (so your user exists), then run in the SQL editor with your email:

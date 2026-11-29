@@ -1,6 +1,7 @@
 {
-  "name": "Spice Route",
-  "short_name": "SpiceRoute",
+  "name": "kadiveetta",
+  "short_name": "kadiveetta",
+  "description": "Evening snacks from home kitchens",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fffaf5",

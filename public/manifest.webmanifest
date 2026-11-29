@@ -1,0 +1,9 @@
+{
+  "name": "Spice Route",
+  "short_name": "SpiceRoute",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffaf5",
+  "theme_color": "#e8590c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

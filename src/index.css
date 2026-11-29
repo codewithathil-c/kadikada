@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-brand: #e8590c;
+  --color-brand-fg: #fff;
+  --color-cream: #fffaf5;
+  --color-ink: #1f1a17;
+}
+body { background: var(--color-cream); color: var(--color-ink); font-family: system-ui, sans-serif; }

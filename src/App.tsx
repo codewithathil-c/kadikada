@@ -61,10 +61,10 @@ const adminNav: NavItem[] = [
 function CustomerRoutes() {
   const { count } = useCart();
   const nav: NavItem[] = [
-    { to: "/", label: T.nav.menu, icon: Home, end: true },
-    { to: "/favourites", label: T.nav.saved, icon: Heart },
+    { to: "/", label: T.nav.home, icon: Home, end: true },
     { to: "/orders", label: T.nav.orders, icon: ReceiptText },
-    { to: "/cart", label: T.nav.cart, icon: ShoppingCart, badge: count },
+    { to: "/cart", label: T.nav.cart, icon: ShoppingCart, badge: count, center: true },
+    { to: "/favourites", label: T.nav.saved, icon: Heart },
     { to: "/profile", label: T.nav.profile, icon: User },
   ];
   return (

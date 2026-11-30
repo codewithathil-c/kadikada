@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/strings";
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: number; mobile?: boolean; desktop?: boolean }
+export interface NavItem { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: number; mobile?: boolean; desktop?: boolean; center?: boolean }
 
 export function BellLink({ className }: { className?: string }) {
   const { unread } = useNotifications();
@@ -39,7 +39,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
   const hideHeader = hideHeaderOn.includes(pathname);
   const showBack = /^\/(orders|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
   return (
-    <div className={cn("min-h-dvh md:flex", customer && "bg-white")}>
+    <div className="min-h-dvh md:flex">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/[0.07] bg-white p-4 md:flex">
         <Logo className="mb-6 px-1" />
         <nav className="flex-1 space-y-1">
@@ -58,8 +58,8 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10">
-        <header className={cn("sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.06] px-3 backdrop-blur-md md:px-6", customer ? "bg-white/90" : "bg-cream/90", hideHeader && "hidden")}>
+      <div className={cn("min-w-0 flex-1 md:pb-10", customer ? "pb-[calc(7.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]")}>
+        <header className={cn("sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.06] px-3 backdrop-blur-md md:px-6", "bg-cream/90", hideHeader && "hidden")}>
           {showBack
             ? <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5 md:hidden"><ChevronLeft size={22} />{T.common.back}</button>
             : <Logo className="md:invisible" />}
@@ -72,6 +72,30 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
         </main>
       </div>
 
+      {customer ? (
+        <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 md:hidden">
+          <div className="flex items-end justify-between rounded-[28px] border border-black/[0.05] bg-white/95 px-2 pb-1.5 pt-1.5 shadow-float backdrop-blur-md">
+            {mobileNav.map((n) => n.center ? (
+              <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className="flex flex-1 flex-col items-center">
+                {({ isActive }) => (<>
+                  <span className={cn("relative -mt-7 flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-float ring-4 ring-cream transition active:scale-95", isActive && "ring-brand-200")}>
+                    <n.icon size={28} />
+                    {!!n.badge && <span key={n.badge} className="anim-pop absolute -right-0.5 -top-0.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-white px-1 text-xs font-extrabold leading-none text-brand shadow">{n.badge}</span>}
+                  </span>
+                  <span className={cn("mt-0.5 text-[11px] font-bold", isActive ? "text-brand" : "text-black/60")}>{n.label}</span>
+                </>)}
+              </NavLink>
+            ) : (
+              <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className="flex flex-1 flex-col items-center gap-0.5 py-0.5">
+                {({ isActive }) => (<>
+                  <span className={cn("flex h-11 w-11 items-center justify-center rounded-full transition", isActive ? "bg-brand text-white shadow-sm" : "text-black/60")}><n.icon size={22} strokeWidth={isActive ? 2.4 : 1.9} /></span>
+                  <span className={cn("text-[11px] font-bold", isActive ? "text-brand" : "text-black/60")}>{n.label}</span>
+                </>)}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      ) : (
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.07] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(35_26_20/0.06)] backdrop-blur-md md:hidden">
         {mobileNav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className={({ isActive }) =>
@@ -86,6 +110,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
           </NavLink>
         ))}
       </nav>
+      )}
     </div>
   );
 }

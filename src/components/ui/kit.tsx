@@ -58,11 +58,11 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean }) {
+export function Switch({ checked, onChange, label, disabled, tone = "brand" }: { checked: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean; tone?: "brand" | "leaf" }) {
   return (
     <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
       className="flex items-center gap-3 disabled:opacity-50">
-      <span className={cn("relative h-7 w-12 rounded-full transition", checked ? "bg-brand" : "bg-black/20")}>
+      <span className={cn("relative h-7 w-12 rounded-full transition", checked ? (tone === "leaf" ? "bg-leaf" : "bg-brand") : "bg-black/25")}>
         <span className={cn("absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
       </span>
       {label && <span className="text-sm font-medium">{label}</span>}
@@ -182,4 +182,25 @@ export function Skeleton({ className }: { className?: string }) {
 export function Avatar({ name, className }: { name?: string | null; className?: string }) {
   const initials = (name ?? "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
   return <span aria-hidden className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand", className)}>{initials}</span>;
+}
+
+const statTone = { brand: "bg-brand-50 text-brand", green: "bg-leaf-50 text-leaf", amber: "bg-amber-100 text-amber-800", red: "bg-red-100 text-red-700", blue: "bg-blue-100 text-blue-700" };
+/** A big-number tile: icon bubble, label, value, optional hint. */
+export function Stat({ icon: Icon, label, value, hint, tone = "brand", alert }: { icon: React.ComponentType<{ size?: number }>; label: string; value: ReactNode; hint?: ReactNode; tone?: keyof typeof statTone; alert?: boolean }) {
+  return (
+    <div className={cn("flex items-start gap-3 rounded-2xl border bg-white p-4 shadow-card", alert ? "border-red-300 ring-2 ring-red-100" : "border-black/[0.06]")}>
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", statTone[tone])}><Icon size={20} /></span>
+      <div className="min-w-0"><p className="text-xs font-semibold text-muted">{label}</p><p className="text-2xl font-extrabold leading-tight tracking-tight">{value}</p>{hint && <p className="text-xs text-muted">{hint}</p>}</div>
+    </div>
+  );
+}
+
+/** A titled white card for grouping related controls. */
+export function SectionCard({ title, icon: Icon, action, children, className }: { title: string; icon?: React.ComponentType<{ size?: number; className?: string }>; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("rounded-2xl border border-black/[0.06] bg-white p-4 shadow-card", className)}>
+      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-base font-extrabold">{Icon && <Icon size={18} className="text-brand" />}{title}</h2>{action}</div>
+      {children}
+    </section>
+  );
 }

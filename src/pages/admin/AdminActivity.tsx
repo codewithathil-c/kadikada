@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase, unwrap } from "@/lib/supabase";
-import { fmtDateTime, istDate } from "@/lib/format";
+import { fmtDay, fmtTime, istDate } from "@/lib/format";
 import { Badge, Empty, ErrorBox, Field, Input, Loading, PageHead, Select } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,6 +8,14 @@ import { T } from "@/lib/strings";
 
 interface Log { id: number; actor_id: string | null; actor_name: string | null; actor_role: string | null; action: string; entity: string | null; details: Record<string, unknown> | null; created_at: string }
 const PAGE = 50;
+
+const iconFor = (a: string): [string, string] =>
+  a.startsWith("order_placed") ? ["🧾", "bg-amber-100"] : a === "order_accepted" ? ["✅", "bg-blue-100"] : a === "order_rejected" || a === "order_cancelled" ? ["✖️", "bg-red-100"]
+  : a === "order_assigned" ? ["🛵", "bg-indigo-100"] : a.startsWith("order_") ? ["📦", "bg-orange-100"] : a === "cash_settled" ? ["💵", "bg-green-100"]
+  : a.startsWith("item_prep") ? ["👩‍🍳", "bg-orange-100"] : a.startsWith("item_") ? ["🥘", "bg-yellow-100"] : a === "role_changed" ? ["👤", "bg-purple-100"]
+  : a.startsWith("user_") ? ["🚫", "bg-red-100"] : a === "duty_changed" ? ["🟢", "bg-green-100"] : a.startsWith("settings") ? ["⚙️", "bg-slate-200"]
+  : a.startsWith("delivery_area") ? ["📍", "bg-sky-100"] : a.startsWith("category") ? ["🏷️", "bg-pink-100"] : ["•", "bg-slate-100"];
+const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 function describe(l: Log): string {
   const d = l.details ?? {};
@@ -66,15 +74,28 @@ export default function AdminActivity() {
       </Card>
       {error && <ErrorBox message={error} />}
       {rows.length === 0 && !loading ? <Empty emoji="📜" title={T.admin.noActivity} /> : (
-        <Card className="divide-y divide-black/10">
-          {rows.map((l) => (
-            <div key={l.id} className="space-y-0.5 p-3 text-sm">
-              <div className="flex items-center justify-between gap-2"><span className="font-semibold">{(T.actions as Record<string, string>)[l.action] ?? l.action}</span><span className="text-xs text-black/60">{fmtDateTime(l.created_at)}</span></div>
-              <div className="flex items-center gap-2 text-black/70"><span>{l.actor_name ?? T.admin.system}</span>{l.actor_role && <Badge>{(T.role as Record<string, string>)[l.actor_role] ?? l.actor_role}</Badge>}</div>
-              <p className="break-words text-black/60">{describe(l)}</p>
-            </div>
+        <div className="space-y-5">
+          {[...new Set(rows.map((l) => dayKey(l.created_at)))].map((d) => (
+            <section key={d}>
+              <h2 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-wide text-muted">{d === istDate() ? T.common.today : fmtDay(d)}</h2>
+              <Card className="divide-y divide-black/[0.06]">
+                {rows.filter((l) => dayKey(l.created_at) === d).map((l) => {
+                  const [ic, bg] = iconFor(l.action);
+                  return (
+                    <div key={l.id} className="flex gap-3 p-3.5 text-sm">
+                      <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base ${bg}`}>{ic}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2"><p className="font-bold">{(T.actions as Record<string, string>)[l.action] ?? l.action}</p><span className="shrink-0 text-xs text-muted">{fmtTime(l.created_at)}</span></div>
+                        <p className="break-words text-ink/80">{describe(l) || "—"}</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">{l.actor_name ?? T.admin.system}{l.actor_role && <Badge>{(T.role as Record<string, string>)[l.actor_role] ?? l.actor_role}</Badge>}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </Card>
+            </section>
           ))}
-        </Card>
+        </div>
       )}
       {loading && <Loading />}
       {more && !loading && <Button variant="outline" className="w-full" onClick={() => load(rows.length)}>{T.common.loadMore}</Button>}

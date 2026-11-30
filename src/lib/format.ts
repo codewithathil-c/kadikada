@@ -25,6 +25,18 @@ export const weekStartIST = () => {
 };
 export const monthStartIST = () => istDate().slice(0, 8) + "01";
 
+/** "5 min ago", "2 h ago", or a short date */
+export const timeAgo = (iso: string) => {
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  if (m < 60 * 24) return `${Math.floor(m / 60)} h ago`;
+  return fmtDateTime(iso);
+};
+/** "Mon, 30 Nov" for today's date, in Indian time */
+export const todayLabel = () => new Date().toLocaleDateString("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
+export const shortDay = (ymd: string) => new Date(ymd + "T00:00:00+05:30").toLocaleDateString("en-IN", { timeZone: TZ, weekday: "short" });
+
 /** "15:00:00" -> "3:00 PM" */
 export const to12h = (t: string) => {
   const [h, m] = t.split(":").map(Number);

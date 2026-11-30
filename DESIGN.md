@@ -25,3 +25,10 @@ Veg / egg / non-veg use the standard Indian food marks (green / amber / red squa
 `Button` (default, soft, outline, danger, success; sm/default/lg/icon) · `Card` · `Sheet` (bottom sheet) · `QtyStepper` · `StickyBar` ·
 `DishCard` · `ItemSheet` · `OrderProgress` · `Skeleton` · `Avatar` · `TagDot`.
 All interface text lives in `src/lib/strings.ts` (ready for Malayalam).
+
+## Staff panels
+* **Admin (desktop):** live board (New → In the kitchen → Out for delivery → Done), KPI tiles, 7-day sales bars, a real orders table, and an order screen with a sticky "Next step" panel.
+* **Admin (phone):** the same data as tabs + cards; unassigned orders are flagged with an "Assign delivery boy" tag.
+* **Makers:** orders grouped *New / Cooking / Ready*, with one-tap "Start all" and "All ready"; late orders turn red after 30 minutes.
+* **Delivery:** an on-duty card, one big next action per order (Picked up → Delivered), call and map shortcuts, cash to collect in large type.
+* **Shared:** `Stat`, `SectionCard`, `MiniBars` (no chart library), `Skeleton` loading, and icon-led notifications and activity log grouped by day.

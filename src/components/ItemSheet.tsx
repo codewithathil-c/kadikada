@@ -19,7 +19,10 @@ export function ItemSheet({ item, canOrder, onClose }: { item: FoodItem | null; 
   return (
     <Sheet open onClose={onClose} title={item.name}>
       <div className="space-y-4">
-        <ItemPhoto url={item.photo_url} tag={item.tag} className="aspect-[16/10] w-full rounded-2xl" />
+        <div>
+          <ItemPhoto url={item.photo_url} tag={item.tag} className="aspect-[16/10] w-full rounded-2xl" />
+          {item.photo_url?.startsWith("/demo-photos/") && <a href="/photo-credits.html" className="mt-1 block text-right text-[11px] text-muted underline">{T.menu.photoCredit}</a>}
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="inline-flex items-center gap-1.5 font-medium"><TagDot tag={item.tag} />{T.tag[item.tag]}</span>
           {sold ? <Badge tone="red">{T.menu.soldOut}</Badge> : item.qty <= 5 && <Badge tone="orange">{T.menu.fewLeft(item.qty)}</Badge>}

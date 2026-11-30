@@ -66,7 +66,7 @@ export const T = {
     outsideHours: "Ordering is closed for now", opensAt: (a: string, b: string) => `Ordering is open from ${a} to ${b}.`,
     closedHint: (a: string) => `You can browse the menu now. Ordering opens at ${a}.`, closedTomorrowHint: (a: string) => `You can browse now and order tomorrow from ${a}.`,
     fewLeft: (n: number) => `Only ${n} left`, count: (n: number) => `${n} ${n === 1 ? "item" : "items"}`, results: (n: number) => `${n} ${n === 1 ? "result" : "results"}`,
-    viewCart: "View cart", otherSection: "More snacks", addToCart: "Add to cart", updateCart: "Update cart", removeFromCart: "Remove", perUnit: (u: string) => `per ${u}`,
+    viewCart: "View cart", photoCredit: "Sample photo · credits", otherSection: "More snacks", addToCart: "Add to cart", updateCart: "Update cart", removeFromCart: "Remove", perUnit: (u: string) => `per ${u}`,
   },
   cart: {
     title: "Your cart", emptyTitle: "Your cart is empty", emptyHint: "Add some tasty snacks from the menu.", browse: "Browse menu", deliverTo: "Delivery address",

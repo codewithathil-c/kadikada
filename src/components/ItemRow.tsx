@@ -36,7 +36,7 @@ export function ItemRow({ item, onChanged, onEdit, extra }: { item: FoodItem; on
           <input inputMode="numeric" className="h-8 w-14 rounded-lg border border-black/15 text-center" value={qty}
             onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} onBlur={() => Number(qty) !== item.qty && saveQty(Number(qty) || 0)} />
           <Button size="icon" variant="outline" disabled={busy} onClick={() => saveQty(item.qty + 1)}><Plus size={16} /></Button>
-          <span className="ml-1 text-xs text-black/50">{T.items.left}</span>
+          <span className="ml-1 text-xs text-black/60">{T.items.left}</span>
         </div>
         <Switch checked={item.available} disabled={busy} label={item.available ? T.items.on : T.items.off}
           onChange={(v) => run(async () => { const { error } = await supabase.from("food_items").update({ available: v }).eq("id", item.id); if (error) throw error; onChanged(); })} />

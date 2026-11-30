@@ -37,7 +37,7 @@ export default function AdminDelivery() {
             </div>
             {rows.map((r) => (
               <div key={r.day} className="flex items-center justify-between gap-2 border-t border-black/10 pt-2 text-sm">
-                <span>{fmtDay(r.day)}<span className="block text-xs text-black/50">{r.deliveries} {T.delivery.deliveries} · {inr(r.cash)}</span></span>
+                <span>{fmtDay(r.day)}<span className="block text-xs text-black/60">{r.deliveries} {T.delivery.deliveries} · {inr(r.cash)}</span></span>
                 {r.unsettled > 0 ? <Button size="sm" disabled={busy} onClick={() => settle(b.id, r.day)}>{T.admin.markSettled} ({inr(r.unsettled)})</Button> : <Badge tone="green">{T.delivery.settled}</Badge>}
               </div>
             ))}

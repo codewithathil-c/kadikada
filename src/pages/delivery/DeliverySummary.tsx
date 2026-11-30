@@ -23,8 +23,8 @@ export default function DeliverySummary() {
         <Card className="divide-y divide-black/10">
           {data.map((r) => (
             <div key={r.day} className="flex items-center justify-between p-3">
-              <span>{fmtDay(r.day)}<span className="block text-xs text-black/50">{r.deliveries} {T.delivery.deliveries}</span></span>
-              <span className="text-right"><b>{inr(r.cash)}</b><span className="block text-xs text-black/50">{r.unsettled > 0 ? `${inr(r.unsettled)} ${T.delivery.toHandOver}` : T.delivery.settled}</span></span>
+              <span>{fmtDay(r.day)}<span className="block text-xs text-black/60">{r.deliveries} {T.delivery.deliveries}</span></span>
+              <span className="text-right"><b>{inr(r.cash)}</b><span className="block text-xs text-black/60">{r.unsettled > 0 ? `${inr(r.unsettled)} ${T.delivery.toHandOver}` : T.delivery.settled}</span></span>
             </div>
           ))}
         </Card>

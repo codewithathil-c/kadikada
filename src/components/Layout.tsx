@@ -1,8 +1,9 @@
-import { NavLink, Outlet, Link } from "react-router-dom";
-import { Bell, LogOut, type LucideIcon } from "lucide-react";
+import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { Bell, ChevronLeft, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { PwaBanners } from "@/components/PwaBanners";
 import { useNotifications } from "@/lib/notifications";
+import { PwaBanners } from "@/components/PwaBanners";
+import { Avatar } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/strings";
 
@@ -11,10 +12,10 @@ export interface NavItem { to: string; label: string; icon: LucideIcon; end?: bo
 export function BellLink() {
   const { unread } = useNotifications();
   return (
-    <Link to="/notifications" aria-label={T.notif.title} className="relative rounded-full p-2 hover:bg-black/5">
-      <Bell size={24} />
+    <Link to="/notifications" aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title} className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5">
+      <Bell size={22} />
       {unread > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">
+        <span key={unread} className="anim-pop absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white ring-2 ring-cream">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -22,46 +23,64 @@ export function BellLink() {
   );
 }
 
+export const Logo = ({ className }: { className?: string }) => (
+  <span className={cn("flex items-center gap-2", className)}>
+    <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-base shadow-sm">🍠</span>
+    <span className="text-xl font-extrabold tracking-tight text-brand">{T.app.name}</span>
+  </span>
+);
+
 export function Layout({ nav }: { nav: NavItem[] }) {
   const { profile, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const goBack = useNavigate();
   const mobileNav = nav.filter((n) => n.mobile !== false);
+  const showBack = /^\/(orders|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/10 bg-white p-4 md:flex">
-        <div className="mb-6 text-2xl font-extrabold text-brand">🍠 {T.app.name}</div>
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/[0.07] bg-white p-4 md:flex">
+        <Logo className="mb-6 px-1" />
         <nav className="flex-1 space-y-1">
           {nav.filter((n) => n.desktop !== false).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
-              cn("flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium", isActive ? "bg-brand text-white" : "hover:bg-black/5")}>
+              cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition", isActive ? "bg-brand text-white shadow-sm" : "text-ink/80 hover:bg-black/5")}>
               <n.icon size={20} />{n.label}
               {!!n.badge && <span className="ml-auto rounded-full bg-red-600 px-2 text-xs text-white">{n.badge}</span>}
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-black/10 pt-3 text-sm">
-          <p className="truncate font-medium">{profile?.name}</p>
-          <button onClick={signOut} className="mt-2 flex items-center gap-2 text-black/60 hover:text-black"><LogOut size={16} />{T.common.signOut}</button>
+        <div className="flex items-center gap-3 border-t border-black/[0.07] pt-3">
+          <Avatar name={profile?.name} className="h-9 w-9 text-sm" />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{profile?.name}</p>
+            <button onClick={signOut} className="flex items-center gap-1 text-xs text-black/60 hover:text-black"><LogOut size={12} />{T.common.signOut}</button></div>
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 pb-24 md:pb-8">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/10 bg-cream/95 px-4 py-2 backdrop-blur">
-          <span className="text-xl font-extrabold text-brand md:invisible">🍠 {T.app.name}</span>
+      <div className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.06] bg-cream/90 px-3 backdrop-blur-md md:px-6">
+          {showBack
+            ? <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5 md:hidden"><ChevronLeft size={22} />{T.common.back}</button>
+            : <Logo className="md:invisible" />}
           <BellLink />
         </header>
-        <main className="mx-auto max-w-5xl p-4">
-          {profile?.blocked && <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
+        <main className="mx-auto max-w-5xl px-4 pb-4 pt-4 md:px-6">
+          {profile?.blocked && <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
           <PwaBanners />
           <Outlet />
         </main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.07] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         {mobileNav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
-            cn("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium", isActive ? "text-brand" : "text-black/55")}>
-            <n.icon size={24} />{n.label}
-            {!!n.badge && <span className="absolute right-[22%] top-1 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{n.badge}</span>}
+            cn("relative flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-semibold transition", isActive ? "text-brand" : "text-black/60")}>
+            {({ isActive }) => (<>
+              <span className={cn("absolute top-0 h-[3px] w-8 rounded-b-full bg-brand transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
+              <span className="relative"><n.icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
+                {!!n.badge && <span key={n.badge} className="anim-pop absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">{n.badge}</span>}
+              </span>
+              {n.label}
+            </>)}
           </NavLink>
         ))}
       </nav>

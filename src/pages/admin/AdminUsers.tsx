@@ -34,7 +34,7 @@ export default function AdminUsers() {
           return (
             <Card key={u.id} className="space-y-3 p-4">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0"><p className="truncate font-semibold">{u.name || "—"}{me && <span className="text-xs text-black/50"> ({T.admin.you})</span>}</p>
+                <div className="min-w-0"><p className="truncate font-semibold">{u.name || "—"}{me && <span className="text-xs text-black/60"> ({T.admin.you})</span>}</p>
                   <p className="truncate text-xs text-black/60">{u.email}</p><p className="text-xs text-black/60">{showPhone(u.phone)}</p></div>
                 {u.blocked && <Badge tone="red">{T.admin.blocked}</Badge>}
               </div>

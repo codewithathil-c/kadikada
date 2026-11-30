@@ -72,14 +72,17 @@ export default function Login() {
 
   const loading = busy === "form";
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-5">
+    <div className="relative min-h-dvh overflow-hidden bg-gradient-to-b from-brand-100 via-brand-50 to-cream">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex justify-around px-6 pt-5 text-3xl opacity-60"><span className="-rotate-12">🥜</span><span className="rotate-6">🍌</span><span className="-rotate-6">🥚</span><span className="rotate-12">🍵</span></div>
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-5">
       <div className="text-center">
-        <div className="text-6xl">🍠</div>
-        <h1 className="text-3xl font-extrabold text-brand">{T.app.name}</h1>
-        <p className="text-black/60">{T.app.tagline}</p>
+        <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-3xl bg-brand text-5xl shadow-float">🍠</div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-brand">{T.app.name}</h1>
+        <p className="mt-1 text-lg font-bold leading-snug">{T.auth.headline}</p>
+        <p className="text-sm text-muted">{T.auth.subline}</p>
       </div>
 
-      <Card className="space-y-4 p-5">
+      <Card className="space-y-4 p-5 shadow-float">
         {mode !== "forgot" ? (
           <div className="grid grid-cols-2 rounded-xl bg-black/5 p-1" role="tablist">
             {(["login", "signup"] as const).map((m) => (
@@ -126,7 +129,7 @@ export default function Login() {
           <button className="w-full text-center text-sm text-brand underline" onClick={() => go("login")}>{T.auth.backToLogin}</button>
         ) : google && (
           <>
-            <div className="flex items-center gap-3 text-xs text-black/40"><hr className="flex-1" />{T.auth.or}<hr className="flex-1" /></div>
+            <div className="flex items-center gap-3 text-xs text-black/55"><hr className="flex-1" />{T.auth.or}<hr className="flex-1" /></div>
             <Button variant="outline" className="h-12 w-full text-base" onClick={signInGoogle} disabled={busy !== null}>
               {busy === "google" ? <Spinner /> : (
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
@@ -136,6 +139,8 @@ export default function Login() {
           </>
         )}
       </Card>
+      <p className="text-center text-xs text-muted">{T.auth.footer}</p>
+      </div>
     </div>
   );
 }

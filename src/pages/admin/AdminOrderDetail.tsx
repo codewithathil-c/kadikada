@@ -68,7 +68,7 @@ export default function AdminOrderDetail() {
             <a href={telHref(o.customer_phone)}><Button variant="outline" className="w-full" size="sm"><Phone size={14} />{showPhone(o.customer_phone)}</Button></a>
             <a href={mapsHref(o)} target="_blank" rel="noreferrer"><Button variant="outline" className="w-full" size="sm"><MapPinned size={14} />{T.common.openMaps}</Button></a>
           </div>
-          <p className="text-xs text-black/50">{T.orders.placedAt} {fmtDateTime(o.created_at)}{o.est_delivery && ` · ${T.orders.estimated} ${fmtTime(o.est_delivery)}`}</p>
+          <p className="text-xs text-black/60">{T.orders.placedAt} {fmtDateTime(o.created_at)}{o.est_delivery && ` · ${T.orders.estimated} ${fmtTime(o.est_delivery)}`}</p>
         </Card>
         <Card className="space-y-2 p-4 text-sm">
           <h2 className="font-bold">{T.orders.deliveryBoy}</h2>
@@ -83,7 +83,7 @@ export default function AdminOrderDetail() {
           const m = i.maker;
           return (
             <div key={i.id} className="flex items-center justify-between gap-2 text-sm">
-              <span>{i.name} × {i.qty} <span className="text-xs text-black/50">· {m?.name}</span></span>
+              <span>{i.name} × {i.qty} <span className="text-xs text-black/60">· {m?.name}</span></span>
               <span className="flex items-center gap-2"><Badge tone={i.prep === "ready" ? "green" : i.prep === "preparing" ? "orange" : "gray"}>{T.prep[i.prep]}</Badge>{inr(i.price * i.qty)}</span>
             </div>
           );

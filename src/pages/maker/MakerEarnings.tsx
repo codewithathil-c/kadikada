@@ -17,11 +17,11 @@ export default function MakerEarnings() {
     <div className="space-y-4">
       <PageHead title={T.earn.title} />
       <PeriodTotals {...t} />
-      <p className="text-xs text-black/50">{T.earn.note}</p>
+      <p className="text-xs text-black/60">{T.earn.note}</p>
       {!data?.length ? <Empty emoji="💰" title={T.earn.emptyTitle} hint={T.earn.emptyHint} /> : (
         <Card className="divide-y divide-black/10">
           {data.slice(0, 31).map((r) => (
-            <div key={r.day} className="flex justify-between p-3"><span>{fmtDay(r.day)} <span className="text-xs text-black/50">· {r.items} {T.common.items}</span></span><b>{inr(r.amount)}</b></div>
+            <div key={r.day} className="flex justify-between p-3"><span>{fmtDay(r.day)} <span className="text-xs text-black/60">· {r.items} {T.common.items}</span></span><b>{inr(r.amount)}</b></div>
           ))}
         </Card>
       )}

@@ -19,21 +19,27 @@ export default function Onboarding() {
   if (profileComplete(profile)) return <Navigate to={homeFor(role)} replace />;
   const valid = name.trim().length > 1 && PHONE_RE.test(phone);
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-5">
-      <div className="text-center"><div className="text-5xl">👋</div><h1 className="text-2xl font-bold">{T.onboarding.title}</h1><p className="text-black/60">{T.onboarding.hint}</p></div>
-      <Card className="space-y-4 p-5">
-        <Field label={T.common.name}><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
-        <Field label={T.common.phone} hint={T.onboarding.phoneHint}>
-          <div className="flex gap-2"><span className="flex items-center rounded-lg bg-black/5 px-3">+91</span>
-            <Input inputMode="numeric" value={phone} onChange={(e) => setPhone(cleanPhone(e.target.value))} placeholder="9876543210" /></div>
-        </Field>
-        <Button className="h-12 w-full text-base" disabled={!valid || busy}
-          onClick={() => run(async () => {
-            const { error } = await supabase.from("profiles").update({ name: name.trim(), phone }).eq("id", session!.user.id);
-            if (error) throw error;
-            await refresh();
-          })}>{T.common.continue}</Button>
-      </Card>
+    <div className="min-h-dvh bg-gradient-to-b from-brand-100 via-brand-50 to-cream">
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-5">
+        <div className="text-center">
+          <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-3xl bg-white text-5xl shadow-float">👋</div>
+          <h1 className="text-2xl font-extrabold tracking-tight">{T.onboarding.title}</h1>
+          <p className="mt-1 text-muted">{T.onboarding.hint}</p>
+        </div>
+        <Card className="space-y-4 p-5 shadow-float">
+          <Field label={T.common.name}><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus /></Field>
+          <Field label={T.common.phone} hint={T.onboarding.phoneHint}>
+            <div className="flex gap-2"><span className="flex items-center rounded-xl bg-black/5 px-3.5 font-semibold">+91</span>
+              <Input inputMode="numeric" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(cleanPhone(e.target.value))} placeholder="9876543210" /></div>
+          </Field>
+          <Button size="lg" className="w-full" disabled={!valid || busy}
+            onClick={() => run(async () => {
+              const { error } = await supabase.from("profiles").update({ name: name.trim(), phone }).eq("id", session!.user.id);
+              if (error) throw error;
+              await refresh();
+            })}>{T.onboarding.cta}</Button>
+        </Card>
+      </div>
     </div>
   );
 }

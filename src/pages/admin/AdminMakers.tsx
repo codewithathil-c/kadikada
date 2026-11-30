@@ -18,11 +18,11 @@ export default function AdminMakers() {
   return (
     <div className="space-y-3">
       <PageHead title={T.admin.makers} />
-      <p className="text-xs text-black/50">{T.earn.note}</p>
+      <p className="text-xs text-black/60">{T.earn.note}</p>
       {byMaker.size === 0 ? <Empty emoji="👩‍🍳" title={T.earn.emptyTitle} hint={T.earn.emptyHint} /> :
         [...byMaker.entries()].map(([id, rows]) => (
           <Card key={id} className="space-y-3 p-4">
-            <button className="w-full text-left" onClick={() => setOpen(open === id ? null : id)}><p className="font-bold">{rows[0].maker_name}</p><p className="text-xs text-black/50">{T.admin.tapForDays}</p></button>
+            <button className="w-full text-left" onClick={() => setOpen(open === id ? null : id)}><p className="font-bold">{rows[0].maker_name}</p><p className="text-xs text-black/60">{T.admin.tapForDays}</p></button>
             <PeriodTotals {...sumPeriods(rows, (r) => Number(r.amount))} />
             {open === id && <div className="divide-y divide-black/10 rounded-lg bg-black/5 px-3">{rows.slice(0, 31).map((r) => <div key={r.day} className="flex justify-between py-2 text-sm"><span>{fmtDay(r.day)} · {r.items} {T.common.items}</span><b>{inr(r.amount)}</b></div>)}</div>}
           </Card>

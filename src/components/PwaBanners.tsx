@@ -16,7 +16,7 @@ function Banner({ icon, title, text, action, onClose }: { icon: React.ReactNode;
     <div className="mb-4 flex items-start gap-3 rounded-xl border border-brand/30 bg-orange-50 p-3">
       <div className="mt-0.5 text-brand">{icon}</div>
       <div className="min-w-0 flex-1"><p className="font-semibold">{title}</p><p className="text-sm text-black/70">{text}</p>{action && <div className="mt-2">{action}</div>}</div>
-      <button onClick={onClose} aria-label={T.pwa.dismiss} className="rounded-full p-1 text-black/50 hover:bg-black/5"><X size={18} /></button>
+      <button onClick={onClose} aria-label={T.pwa.dismiss} className="rounded-full p-1 text-black/60 hover:bg-black/5"><X size={18} /></button>
     </div>
   );
 }

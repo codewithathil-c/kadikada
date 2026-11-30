@@ -47,3 +47,9 @@ export function useData<T>(fn: () => Promise<T>, deps: unknown[], live: string[]
   useLive(live, run, live.length > 0);
   return { data, loading, error, reload: run };
 }
+
+/** Re-render every `ms` so time-based UI (e.g. "ordering opens at 3 PM") flips without a reload. */
+export function useTick(ms = 30000) {
+  const [, set] = useState(0);
+  useEffect(() => { const t = setInterval(() => set((n) => n + 1), ms); return () => clearInterval(t); }, [ms]);
+}

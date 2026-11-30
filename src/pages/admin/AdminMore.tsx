@@ -12,7 +12,7 @@ export default function AdminMore() {
     <div className="space-y-3">
       <PageHead title={T.common.more} />
       {links.map(([to, label, Icon]) => <Link key={to} to={to}><Card className="mb-3 flex items-center gap-3 p-4 text-lg font-medium"><Icon className="text-brand" />{label}</Card></Link>)}
-      <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl border border-black/10 bg-white p-4 text-lg font-medium"><LogOut className="text-black/50" />{T.common.signOut}</button>
+      <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl border border-black/10 bg-white p-4 text-lg font-medium"><LogOut className="text-black/60" />{T.common.signOut}</button>
     </div>
   );
 }

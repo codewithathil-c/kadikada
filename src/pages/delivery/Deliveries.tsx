@@ -27,7 +27,7 @@ export default function Deliveries() {
     <div className="space-y-4">
       <PageHead title={T.delivery.title} />
       <Card className="flex items-center justify-between p-4">
-        <div><p className="font-semibold">{profile?.on_duty ? T.delivery.onDuty : T.delivery.offDuty}</p><p className="text-xs text-black/50">{T.delivery.dutyHint}</p></div>
+        <div><p className="font-semibold">{profile?.on_duty ? T.delivery.onDuty : T.delivery.offDuty}</p><p className="text-xs text-black/60">{T.delivery.dutyHint}</p></div>
         <Switch checked={!!profile?.on_duty} onChange={(v) => run(async () => { const { error } = await supabase.from("profiles").update({ on_duty: v }).eq("id", session!.user.id); if (error) throw error; await refresh(); })} />
       </Card>
 
@@ -40,7 +40,7 @@ export default function Deliveries() {
             <p className="font-semibold">{o.customer_name}</p>
             <p>{[o.house, o.street, o.landmark, o.area_name].filter(Boolean).join(", ")}</p>
             {o.note && <p className="mt-1 text-black/70">{T.common.note}: {o.note}</p>}
-            {o.est_delivery && <p className="mt-1 text-xs text-black/50">{T.orders.estimated}: {fmtTime(o.est_delivery)}</p>}
+            {o.est_delivery && <p className="mt-1 text-xs text-black/60">{T.orders.estimated}: {fmtTime(o.est_delivery)}</p>}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <a href={telHref(o.customer_phone)}><Button variant="outline" className="w-full"><Phone size={16} />{showPhone(o.customer_phone)}</Button></a>

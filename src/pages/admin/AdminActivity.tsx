@@ -69,7 +69,7 @@ export default function AdminActivity() {
         <Card className="divide-y divide-black/10">
           {rows.map((l) => (
             <div key={l.id} className="space-y-0.5 p-3 text-sm">
-              <div className="flex items-center justify-between gap-2"><span className="font-semibold">{(T.actions as Record<string, string>)[l.action] ?? l.action}</span><span className="text-xs text-black/50">{fmtDateTime(l.created_at)}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="font-semibold">{(T.actions as Record<string, string>)[l.action] ?? l.action}</span><span className="text-xs text-black/60">{fmtDateTime(l.created_at)}</span></div>
               <div className="flex items-center gap-2 text-black/70"><span>{l.actor_name ?? T.admin.system}</span>{l.actor_role && <Badge>{(T.role as Record<string, string>)[l.actor_role] ?? l.actor_role}</Badge>}</div>
               <p className="break-words text-black/60">{describe(l)}</p>
             </div>

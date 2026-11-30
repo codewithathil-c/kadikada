@@ -17,7 +17,7 @@ export default function Notifications() {
       {!list.length ? <Empty emoji="🔔" title={T.notif.emptyTitle} hint={T.notif.emptyHint} /> : list.map((n) => (
         <button key={n.id} className="block w-full text-left" onClick={() => { markRead(n.id); if (n.link) nav(n.link); }}>
           <Card className={`p-3 ${n.read ? "" : "border-brand bg-orange-50"}`}>
-            <div className="flex items-start justify-between gap-2"><p className="font-semibold">{n.title}</p><span className="shrink-0 text-xs text-black/50">{fmtDateTime(n.created_at)}</span></div>
+            <div className="flex items-start justify-between gap-2"><p className="font-semibold">{n.title}</p><span className="shrink-0 text-xs text-black/60">{fmtDateTime(n.created_at)}</span></div>
             {n.body && <p className="text-sm text-black/70">{n.body}</p>}
           </Card>
         </button>

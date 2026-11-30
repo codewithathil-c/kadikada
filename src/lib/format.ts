@@ -42,15 +42,22 @@ export const mapsHref = (o: { lat: number | null; lng: number | null; house: str
     ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.house, o.street, o.area_name].filter(Boolean).join(", "))}`;
 
-/** Is ordering open right now (display only — the database re-checks in place_order) */
+/** Is ordering open right now (display only — the database re-checks in place_order).
+ *  phase tells us whether we are before today's opening time or after closing time. */
 export function orderingState(s: { is_open: boolean; closed_message: string; open_time: string; close_time: string } | null):
-  { open: boolean; reason: "closed" | "hours" | null } {
-  if (!s) return { open: false, reason: null };
-  if (!s.is_open) return { open: false, reason: "closed" };
-  const now = new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour12: false }).slice(0, 8);
-  if (now < s.open_time.slice(0, 8) || now > s.close_time.slice(0, 8)) return { open: false, reason: "hours" };
-  return { open: true, reason: null };
+  { open: boolean; reason: "closed" | "hours" | null; phase: "before" | "after" | null } {
+  if (!s) return { open: false, reason: null, phase: null };
+  if (!s.is_open) return { open: false, reason: "closed", phase: null };
+  const now = new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour12: false }).slice(0, 8).replace(/^24/, "00");
+  if (now < s.open_time.slice(0, 8)) return { open: false, reason: "hours", phase: "before" };
+  if (now > s.close_time.slice(0, 8)) return { open: false, reason: "hours", phase: "after" };
+  return { open: true, reason: null, phase: null };
 }
+
+export const greetingKey = (): "morning" | "afternoon" | "evening" => {
+  const h = Number(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour12: false }).slice(0, 2)) % 24;
+  return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+};
 
 /** Shrink a photo before upload (saves data on cheap phones) */
 export async function resizeImage(file: File, max = 800): Promise<Blob> {

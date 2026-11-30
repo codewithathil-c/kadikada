@@ -301,6 +301,14 @@ begin
             now() - interval '16 days', now() - interval '16 days');
   end loop;
 
+
+  -- real photographs (files in public/demo-photos, credits at /photo-credits.html); dishes without one keep their generated picture
+  update food_items f set photo_url = '/demo-photos/' || m.slug || '.jpg'
+    from (values ('Boiled Tapioca (Kappa)','kappa'),('Kappa & Fish Curry','kappa_fish'),('Boiled Peanuts','peanuts'),('Boiled Eggs','eggs'),('Boiled Sweet Corn','corn'),
+      ('Pazham Pori','pazham_pori'),('Uzhunnu Vada','uzhunnu_vada'),('Parippu Vada','parippu_vada'),('Sukhiyan','sukhiyan'),('Banana Chips','banana_chips'),
+      ('Onion Pakoda','onion_pakoda'),('Unniyappam','unniyappam'),('Kozhukatta','kozhukatta'),('Chicken Cutlet','chicken_cutlet'),('Egg Puff','egg_puff'),('Sulaimani Tea','sulaimani')) m(name, slug)
+   where f.name = m.name and f.maker_id in (select id from auth.users where email like '%@demo.kadiveetta.test');
+
   -- ---------- 10 days of order history ----------
   for d in reverse 10 .. 1 loop
     n := 3 + ((d * 5) % 4);

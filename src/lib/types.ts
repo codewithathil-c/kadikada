@@ -13,6 +13,7 @@ export interface Address { id: string; label: string | null; house: string; stre
 export interface FoodItem {
   id: string; maker_id: string; category_id: string | null; name: string; description: string | null; photo_url: string | null;
   price: number; unit: Unit; tag: Tag; qty: number; available: boolean; approval: Approval; admin_note: string | null;
+  created_at?: string;
   profiles?: { name: string | null } | null;
 }
 export interface Order {

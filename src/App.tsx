@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { Bike, ChefHat, ClipboardList, Home, LayoutDashboard, MoreHorizontal, Package, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText } from "lucide-react";
+import { Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
 import { ShopProvider } from "@/lib/shop";
 import { CartProvider, useCart } from "@/lib/cart";
@@ -16,6 +16,7 @@ import ResetPassword from "@/pages/ResetPassword";
 import { Button } from "@/components/ui/button";
 import Notifications from "@/pages/Notifications";
 import Menu from "@/pages/customer/Menu";
+const Favourites = lazy(() => import("@/pages/customer/Favourites"));
 const Cart = lazy(() => import("@/pages/customer/Cart"));
 const Orders = lazy(() => import("@/pages/customer/Orders"));
 const OrderDetail = lazy(() => import("@/pages/customer/OrderDetail"));
@@ -61,14 +62,16 @@ function CustomerRoutes() {
   const { count } = useCart();
   const nav: NavItem[] = [
     { to: "/", label: T.nav.menu, icon: Home, end: true },
-    { to: "/cart", label: T.nav.cart, icon: ShoppingCart, badge: count },
+    { to: "/favourites", label: T.nav.saved, icon: Heart },
     { to: "/orders", label: T.nav.orders, icon: ReceiptText },
+    { to: "/cart", label: T.nav.cart, icon: ShoppingCart, badge: count },
     { to: "/profile", label: T.nav.profile, icon: User },
   ];
   return (
     <Routes>
-      <Route element={<Layout nav={nav} />}>
+      <Route element={<Layout nav={nav} variant="customer" hideHeaderOn={["/"]} />}>
         <Route path="/" element={<Menu />} />
+        <Route path="/favourites" element={<Favourites />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:id" element={<OrderDetail />} />

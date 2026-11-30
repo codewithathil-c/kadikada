@@ -9,10 +9,10 @@ import { T } from "@/lib/strings";
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: number; mobile?: boolean; desktop?: boolean }
 
-export function BellLink() {
+export function BellLink({ className }: { className?: string }) {
   const { unread } = useNotifications();
   return (
-    <Link to="/notifications" aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title} className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5">
+    <Link to="/notifications" aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title} className={cn("relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5", className)}>
       <Bell size={22} />
       {unread > 0 && (
         <span key={unread} className="anim-pop absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white ring-2 ring-cream">
@@ -30,14 +30,16 @@ export const Logo = ({ className }: { className?: string }) => (
   </span>
 );
 
-export function Layout({ nav }: { nav: NavItem[] }) {
+export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: NavItem[]; variant?: "staff" | "customer"; hideHeaderOn?: string[] }) {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
   const goBack = useNavigate();
   const mobileNav = nav.filter((n) => n.mobile !== false);
+  const customer = variant === "customer";
+  const hideHeader = hideHeaderOn.includes(pathname);
   const showBack = /^\/(orders|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
   return (
-    <div className="min-h-dvh md:flex">
+    <div className={cn("min-h-dvh md:flex", customer && "bg-white")}>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/[0.07] bg-white p-4 md:flex">
         <Logo className="mb-6 px-1" />
         <nav className="flex-1 space-y-1">
@@ -57,7 +59,7 @@ export function Layout({ nav }: { nav: NavItem[] }) {
       </aside>
 
       <div className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.06] bg-cream/90 px-3 backdrop-blur-md md:px-6">
+        <header className={cn("sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.06] px-3 backdrop-blur-md md:px-6", customer ? "bg-white/90" : "bg-cream/90", hideHeader && "hidden")}>
           {showBack
             ? <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5 md:hidden"><ChevronLeft size={22} />{T.common.back}</button>
             : <Logo className="md:invisible" />}
@@ -70,16 +72,16 @@ export function Layout({ nav }: { nav: NavItem[] }) {
         </main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.07] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.07] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(35_26_20/0.06)] backdrop-blur-md md:hidden">
         {mobileNav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
-            cn("relative flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-semibold transition", isActive ? "text-brand" : "text-black/60")}>
+          <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className={({ isActive }) =>
+            cn("relative flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-semibold transition", customer && "min-h-[3.75rem] justify-center", isActive ? "text-brand" : "text-black/60")}>
             {({ isActive }) => (<>
               <span className={cn("absolute top-0 h-[3px] w-8 rounded-b-full bg-brand transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
-              <span className="relative"><n.icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
+              <span className="relative"><n.icon size={customer ? 26 : 24} strokeWidth={isActive ? 2.4 : 1.8} className={cn(customer && isActive && "fill-brand/15")} />
                 {!!n.badge && <span key={n.badge} className="anim-pop absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">{n.badge}</span>}
               </span>
-              {n.label}
+              {(!customer || isActive) && n.label}
             </>)}
           </NavLink>
         ))}

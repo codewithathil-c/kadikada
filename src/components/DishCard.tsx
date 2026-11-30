@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ItemPhoto, TagDot } from "@/components/ItemPhoto";
 import { QtyStepper } from "@/components/QtyStepper";
+import { HeartButton } from "@/components/HeartButton";
 import type { FoodItem } from "@/lib/types";
 
 export function DishCard({ item, inCart, canOrder, onOpen, onSet }: { item: FoodItem; inCart: number; canOrder: boolean; onOpen: () => void; onSet: (n: number) => void }) {
@@ -13,12 +14,15 @@ export function DishCard({ item, inCart, canOrder, onOpen, onSet }: { item: Food
   const few = !sold && item.qty <= 5;
   return (
     <Card className="flex flex-col overflow-hidden">
-      <button type="button" onClick={onOpen} aria-label={item.name} className="relative block w-full text-left">
-        <ItemPhoto url={item.photo_url} tag={item.tag} className={cn("aspect-[4/3] w-full", sold && "opacity-50 grayscale")} />
-        <span className="absolute left-2 top-2 rounded-md bg-white/95 p-[3px] shadow-sm"><TagDot tag={item.tag} /></span>
-        {few && <span className="absolute right-2 top-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 shadow-sm">{T.menu.fewLeft(item.qty)}</span>}
-        {sold && <span className="absolute inset-0 flex items-center justify-center"><span className="rounded-full bg-ink/85 px-3 py-1 text-xs font-bold text-white">{T.menu.soldOut}</span></span>}
-      </button>
+      <div className="relative">
+        <button type="button" onClick={onOpen} aria-label={item.name} className="block w-full text-left">
+          <ItemPhoto url={item.photo_url} tag={item.tag} className={cn("aspect-[4/3] w-full", sold && "opacity-50 grayscale")} />
+        </button>
+        <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-white/95 p-[3px] shadow-sm"><TagDot tag={item.tag} /></span>
+        <HeartButton id={item.id} className="absolute right-2 top-2 h-8 w-8" />
+        {few && <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 shadow-sm">{T.menu.fewLeft(item.qty)}</span>}
+        {sold && <span className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="rounded-full bg-ink/85 px-3 py-1 text-xs font-bold text-white">{T.menu.soldOut}</span></span>}
+      </div>
       <div className="flex flex-1 flex-col p-3">
         <button type="button" onClick={onOpen} className="text-left">
           <h3 className="line-clamp-2 text-[15px] font-bold leading-snug">{item.name}</h3>

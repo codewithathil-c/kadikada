@@ -11,7 +11,7 @@ export const T = {
     phone: "Phone", email: "Email", note: "Note", reason: "Reason", signOut: "Sign out", more: "More", continue: "Continue",
     price: "Price", itemsTitle: "Items", back: "Back", less: "Remove one", more1: "Add one", minutes: "minutes", loadMore: "Load more", sure: "Are you sure?",
   },
-  nav: { menu: "Menu", cart: "Cart", orders: "Orders", profile: "Profile", toPrepare: "To prepare", myItems: "My items", earnings: "Earnings",
+  nav: { saved: "Saved", menu: "Menu", cart: "Cart", orders: "Orders", profile: "Profile", toPrepare: "To prepare", myItems: "My items", earnings: "Earnings",
     deliveries: "Deliveries", summary: "Summary", dashboard: "Home", items: "Items", users: "Users", more: "More" },
   auth: {
     headline: "Evening snacks, made at home", subline: "Order from home kitchens in your neighbourhood", footer: "Fresh from home kitchens · Cash on delivery", loginTitle: "Welcome back", signupTitle: "Create your account", tabLogin: "Log in", tabSignup: "Sign up", password: "Password",
@@ -46,6 +46,18 @@ export const T = {
   unit: { plate: "plate", piece: "piece", packet: "packet" },
   tag: { veg: "Veg", egg: "Egg", non_veg: "Non-veg" },
   role: { admin: "Admin", maker: "Food maker", customer: "Customer", delivery: "Delivery" },
+  fav: { save: "Save this snack", remove: "Remove from saved", title: "Saved snacks", emptyTitle: "No saved snacks yet", emptyHint: "Tap the heart on any snack to keep it here for quick ordering.", browse: "Find snacks" },
+  home: {
+    address: "Delivery address", addAddress: "Add your address", chooseAddress: "Choose address", openSearch: "Search", closeSearch: "Close search",
+    tiles: { all: "All snacks", veg: "Veg", egg: "Egg", non_veg: "Non-veg" },
+    chipFavs: "Saved", under: (n: number) => `Under ₹${n}`, filters: "Sort & filter", sortBy: "Sort by", price: "Price", any: "Any", done: "Show snacks", reset: "Reset",
+    sort: { rec: "Recommended", low: "Price: low to high", high: "Price: high to low" },
+    categories: "Categories", seeAll: "See all", special: "Today's special", allSnacks: "All snacks", results: (n: number) => `${n} ${n === 1 ? "snack" : "snacks"} found`, clearFilters: "Clear filters",
+    heroOrder: "Order now", heroBrowse: "Browse menu", heroAdd: "View snack", heroOpenTitle: "Fresh evening snacks", heroOpenSub: (t: string) => `Made at home · open until ${t}`, heroOpenBadge: "OPEN NOW",
+    heroClosedTitle: "We're closed right now", heroClosedSub: (t: string) => `Ordering opens at ${t}`, heroClosedBadge: "SOON",
+    heroDishKicker: "Fresh today", heroLeft: (n: number) => `Only ${n} left today`, heroDeliveryTitle: "Delivered to your door", heroDeliverySub: (c: string) => `Delivery from ${c} · pay cash on delivery`, heroCod: "COD", kickerToday: "Today's",
+    noMatch: "No snacks match these filters",
+  },
   menu: {
     search: "Search snacks…", soldOut: "Sold out", closed: "Closed", add: "Add", emptyTitle: "Nothing here yet", emptyHint: "No snacks match right now. Check back in the evening!",
     noMatchTitle: "No snacks found", noMatchHint: "Try a different word, or clear the search.", clear: "Clear",

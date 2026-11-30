@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Banknote, Clock, Info, MapPin, Phone, Plus, StickyNote } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData, useTick } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
+import { setSelectedAddress, useSelectedAddress } from "@/lib/address";
 import { useShop } from "@/lib/shop";
 import { inr, orderingState, to12h, showPhone } from "@/lib/format";
 import { Empty, Loading, Textarea, useAction } from "@/components/ui/kit";
@@ -33,7 +34,8 @@ export default function Cart() {
   const { session, profile } = useAuth();
   const { lines, set, clear } = useCart();
   const { settings } = useShop();
-  const [addrId, setAddrId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const stored = useSelectedAddress();
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState("");
   const { run, busy } = useAction();
@@ -44,7 +46,8 @@ export default function Cart() {
   const addrs = useData(async () =>
     unwrap(await supabase.from("addresses").select("*, delivery_areas(name, charge)").eq("user_id", session!.user.id).order("created_at")) as Address[], [session?.user.id]);
 
-  useEffect(() => { if (!addrId && addrs.data?.length) setAddrId(addrs.data[0].id); }, [addrs.data, addrId]);
+  const addrId = picked ?? addrs.data?.find((a) => a.id === stored)?.id ?? addrs.data?.[0]?.id ?? null;
+  const setAddrId = (id: string) => { setPicked(id); setSelectedAddress(id); };
 
   if (items.loading || addrs.loading) return <Loading />;
   if (!ids.length) return <Empty emoji="🛒" title={T.cart.emptyTitle} hint={T.cart.emptyHint}><Link to="/"><Button size="lg">{T.cart.browse}</Button></Link></Empty>;

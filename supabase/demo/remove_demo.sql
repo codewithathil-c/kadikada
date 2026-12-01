@@ -33,6 +33,7 @@ begin
 end
 $rm$;
 drop function if exists public._demo_mk_order(text, order_status, timestamptz, jsonb, text, text, text, boolean, boolean, boolean);
+drop function if exists public._demo_mk_order(text, order_status, timestamptz, jsonb, text, text, text, boolean, boolean, boolean, text, text, date);
 drop function if exists public._demo_log(uuid, text, text, text, jsonb, timestamptz);
 drop function if exists public._demo_notify(uuid, text, text, text, text, timestamptz);
 drop function if exists public._demo_photo(text, text, text);

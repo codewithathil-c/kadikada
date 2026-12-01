@@ -49,27 +49,32 @@ $$ insert into notifications (user_id, kind, title, body, link, read, created_at
 create or replace function public._demo_mk_order(
   p_cust text, p_status order_status, p_created timestamptz, p_lines jsonb,
   p_boy text default null, p_reason text default null, p_note text default null,
-  p_settled boolean default false, p_notify boolean default false, p_admin_cancel boolean default false
+  p_settled boolean default false, p_notify boolean default false, p_admin_cancel boolean default false,
+  p_payment text default 'cod', p_source text default 'web', p_date date default null
 ) returns uuid language plpgsql as $f$
 declare
   v_now timestamptz := now();
   v_c uuid := public._demo_uid(p_cust);
   v_boy uuid := public._demo_uid(p_boy);
   v_admin uuid := public._demo_uid('admin');
-  v_cp profiles; v_ad addresses; v_area delivery_areas; fi food_items;
+  v_cp profiles; v_ad addresses; v_area delivery_areas; fi food_items; v_slot slots;
   v_oid uuid := gen_random_uuid(); v_no bigint;
   v_sub numeric := 0; v_total numeric; l jsonb; idx int := 0;
   v_first_maker uuid; v_last_maker uuid;
   v_st order_status[] := array['placed']::order_status[]; v_off int[] := array[0]; v_act uuid[] := array[v_c];
   j int := floor(random() * 4)::int;
-  v_active boolean := p_status in ('accepted','preparing','ready','picked_up');
-  v_has_boy boolean := v_boy is not null and p_status in ('accepted','preparing','ready','picked_up','delivered');
-  v_est timestamptz; v_deliv timestamptz; v_settled_at timestamptz; v_last timestamptz;
+  v_s text := p_status::text;
+  v_after_ready boolean := p_status::text in ('ready', 'picked_up', 'out_for_delivery', 'delivered', 'not_delivered');
+  v_collected boolean := p_status::text in ('picked_up', 'out_for_delivery', 'delivered', 'not_delivered');
+  v_has_boy boolean;
+  v_deliv timestamptz; v_settled_at timestamptz; v_last timestamptz; v_conf timestamptz; v_paid boolean; v_via text;
   v_admins uuid[]; a uuid; i int; v_ts timestamptz; oi order_items; r record; v_acc_ts timestamptz;
 begin
+  v_has_boy := v_boy is not null and v_s in ('confirmed', 'cooking', 'ready', 'picked_up', 'out_for_delivery', 'delivered', 'not_delivered');
   select * into v_cp from profiles where id = v_c;
   select * into v_ad from addresses where user_id = v_c order by created_at limit 1;
   select * into v_area from delivery_areas where id = v_ad.area_id;
+  select * into v_slot from slots where kind <> 'hotel' order by sort limit 1;
 
   for l in select * from jsonb_array_elements(p_lines) loop
     select * into fi from food_items where id = public._demo_item(l->>'name');
@@ -79,47 +84,51 @@ begin
   end loop;
   v_total := v_sub + v_area.charge;
 
-  -- timeline
-  if p_status = 'rejected' then
-    v_st := v_st || 'rejected'::order_status; v_off := v_off || (5 + j); v_act := v_act || v_admin;
-  elsif p_status = 'cancelled' then
+  -- timeline (placed → confirmed at cutoff → cooking → ready → picked up → out for delivery → delivered)
+  if v_s = 'cancelled' then
     if p_admin_cancel then
-      v_st := v_st || array['accepted','cancelled']::order_status[]; v_off := v_off || array[3 + j, 14 + j]; v_act := v_act || array[v_admin, v_admin];
+      v_st := v_st || array['confirmed', 'cancelled']::order_status[]; v_off := v_off || array[3 + j, 14 + j]; v_act := v_act || array[null, v_admin]::uuid[];
     else
       v_st := v_st || 'cancelled'::order_status; v_off := v_off || (6 + j); v_act := v_act || v_c;
     end if;
   else
-    if p_status <> 'placed' then v_st := v_st || 'accepted'::order_status; v_off := v_off || (3 + j); v_act := v_act || v_admin; end if;
-    if p_status in ('preparing','ready','picked_up','delivered') then v_st := v_st || 'preparing'::order_status; v_off := v_off || (9 + j); v_act := v_act || v_first_maker; end if;
-    if p_status in ('ready','picked_up','delivered') then v_st := v_st || 'ready'::order_status; v_off := v_off || (28 + j); v_act := v_act || v_last_maker; end if;
-    if p_status in ('picked_up','delivered') then v_st := v_st || 'picked_up'::order_status; v_off := v_off || (38 + j); v_act := v_act || v_boy; end if;
-    if p_status = 'delivered' then v_st := v_st || 'delivered'::order_status; v_off := v_off || (52 + j); v_act := v_act || v_boy; end if;
+    if v_s <> 'placed' then v_st := v_st || 'confirmed'::order_status; v_off := v_off || (3 + j); v_act := v_act || null::uuid; end if;
+    if v_s in ('cooking', 'ready', 'picked_up', 'out_for_delivery', 'delivered', 'not_delivered') then v_st := v_st || 'cooking'::order_status; v_off := v_off || (9 + j); v_act := v_act || v_first_maker; end if;
+    if v_after_ready then v_st := v_st || 'ready'::order_status; v_off := v_off || (28 + j); v_act := v_act || v_last_maker; end if;
+    if v_collected then v_st := v_st || 'picked_up'::order_status; v_off := v_off || (38 + j); v_act := v_act || v_boy; end if;
+    if v_s in ('out_for_delivery', 'delivered', 'not_delivered') then v_st := v_st || 'out_for_delivery'::order_status; v_off := v_off || (42 + j); v_act := v_act || v_boy; end if;
+    if v_s = 'delivered' then v_st := v_st || 'delivered'::order_status; v_off := v_off || (55 + j); v_act := v_act || v_boy; end if;
+    if v_s = 'not_delivered' then v_st := v_st || 'not_delivered'::order_status; v_off := v_off || (55 + j); v_act := v_act || v_boy; end if;
   end if;
-  v_last := least(p_created + v_off[array_length(v_off,1)] * interval '1 minute', v_now);
-  if p_status = 'delivered' then v_deliv := v_last; end if;
-  v_est := case when p_status in ('placed','rejected','cancelled') then null
-                when v_active then greatest(p_created + interval '45 minutes', v_now + interval '12 minutes')
-                else p_created + interval '45 minutes' end;
-  v_settled_at := case when p_settled and v_deliv is not null then least(v_deliv + interval '15 hours', v_now) end;
+  v_last := least(p_created + v_off[array_length(v_off, 1)] * interval '1 minute', v_now);
+  if v_s = 'delivered' then v_deliv := v_last; end if;
+  if array_length(v_off, 1) > 1 and v_st[2] = 'confirmed' then v_conf := least(p_created + v_off[2] * interval '1 minute', v_now); end if;
+  v_settled_at := case when p_settled and v_deliv is not null and p_payment = 'cod' then least(v_deliv + interval '15 hours', v_now) end;
+  v_paid := v_s = 'delivered' or (p_payment = 'upi_now' and v_s not in ('placed', 'cancelled'));
+  v_via := case when not v_paid then null when p_payment = 'cod' then 'cash' when p_payment = 'upi_later' then 'upi' else 'already_paid' end;
 
   insert into orders (id, customer_id, status, customer_name, customer_phone, house, street, landmark, area_id, area_name, lat, lng, note,
-                      subtotal, delivery_charge, total, payment, est_delivery, reject_reason, cancel_reason, delivery_boy_id,
-                      cash_collected, cash_settled, settled_at, delivered_at, created_at, updated_at)
+                      subtotal, delivery_charge, total, payment, payment_status, paid_via, cash_collected, upi_collected,
+                      cancel_reason, not_delivered_reason, delivery_boy_id, cash_settled, settled_at, delivered_at,
+                      delivery_date, slot_id, slot_name, slot_start, slot_end, source, confirmed_at, created_at, updated_at)
   values (v_oid, v_c, p_status, v_cp.name, v_cp.phone, v_ad.house, v_ad.street, v_ad.landmark, v_area.id, v_area.name, v_ad.lat, v_ad.lng, p_note,
-          v_sub, v_area.charge, v_total, 'cod', v_est,
-          case when p_status = 'rejected' then p_reason end, case when p_status = 'cancelled' then p_reason end,
-          case when v_has_boy then v_boy end,
-          case when p_status = 'delivered' then v_total end, coalesce(p_settled and p_status = 'delivered', false), v_settled_at, v_deliv, p_created, v_last)
+          v_sub, v_area.charge, v_total, p_payment, case when v_paid then 'paid' else 'unpaid' end, v_via,
+          case when v_s = 'delivered' and p_payment = 'cod' then v_total end, case when v_s = 'delivered' and p_payment = 'upi_later' then v_total end,
+          case when v_s = 'cancelled' then p_reason end, case when v_s = 'not_delivered' then p_reason end,
+          case when v_has_boy then v_boy end, v_settled_at is not null, v_settled_at, v_deliv,
+          coalesce(p_date, (p_created at time zone 'Asia/Kolkata')::date), v_slot.id, v_slot.name, v_slot.start_time, v_slot.end_time, p_source, v_conf,
+          p_created, v_last)
   returning order_no into v_no;
 
   idx := 0;
   for l in select * from jsonb_array_elements(p_lines) loop
     select * into fi from food_items where id = public._demo_item(l->>'name'); idx := idx + 1;
-    insert into order_items (order_id, item_id, maker_id, name, price, qty, unit, prep)
-    values (v_oid, fi.id, fi.maker_id, fi.name, fi.price, (l->>'qty')::int, fi.unit,
-            case when p_status in ('ready','picked_up','delivered') then 'ready'
-                 when p_status = 'preparing' then (case idx when 1 then 'ready' when 2 then 'preparing' else 'pending' end)
-                 else 'pending' end::prep_status);
+    insert into order_items (order_id, item_id, maker_id, maker_name, name, price, qty, unit, prep, packed, collected)
+    values (v_oid, fi.id, fi.maker_id, (select split_part(name, ' ', 1) from profiles where id = fi.maker_id), fi.name, fi.price, (l->>'qty')::int, fi.unit,
+            case when v_after_ready then 'ready'
+                 when v_s = 'cooking' then (case idx when 1 then 'ready' when 2 then 'cooking' else 'pending' end)
+                 else 'pending' end::prep_status,
+            v_after_ready, v_collected);
   end loop;
 
   select coalesce(array_agg(ur.user_id), '{}') into v_admins from user_roles ur
@@ -128,32 +137,27 @@ begin
   for i in 1 .. array_length(v_st, 1) loop
     v_ts := least(p_created + v_off[i] * interval '1 minute', v_now);
     insert into order_events (order_id, status, note, actor_id, created_at)
-    values (v_oid, v_st[i], case when v_st[i] in ('rejected','cancelled') then p_reason end, v_act[i], v_ts);
+    values (v_oid, v_st[i], case when v_st[i]::text in ('cancelled', 'not_delivered') then p_reason end, v_act[i], v_ts);
 
     if v_st[i] = 'placed' then
       perform public._demo_log(v_c, 'order_placed', 'order', v_oid::text, jsonb_build_object('order_no', v_no, 'total', v_total), v_ts);
       if p_notify then foreach a in array v_admins loop perform public._demo_notify(a, 'new_order', 'New order #' || v_no, '₹' || v_total || ' · ' || v_area.name, '/admin/orders/' || v_oid, v_ts); end loop; end if;
     else
       perform public._demo_log(v_act[i],
-        case v_st[i] when 'accepted' then 'order_accepted' when 'rejected' then 'order_rejected' when 'cancelled' then 'order_cancelled' else 'order_status_changed' end,
+        case v_st[i]::text when 'confirmed' then 'order_confirmed' when 'cancelled' then 'order_cancelled' when 'not_delivered' then 'order_not_delivered' else 'order_status_changed' end,
         'order', v_oid::text,
-        jsonb_build_object('order_no', v_no, 'from', v_st[i-1], 'to', v_st[i], 'reason', case when v_st[i] in ('rejected','cancelled') then p_reason end), v_ts);
+        jsonb_build_object('order_no', v_no, 'from', v_st[i-1], 'to', v_st[i], 'reason', case when v_st[i]::text in ('cancelled', 'not_delivered') then p_reason end), v_ts);
       if p_notify then
         perform public._demo_notify(v_c, 'order_' || v_st[i], 'Order #' || v_no || ' is ' || replace(v_st[i]::text, '_', ' '),
-                                    case when v_st[i] in ('rejected','cancelled') then p_reason end, '/orders/' || v_oid, v_ts);
+                                    case when v_st[i]::text in ('cancelled', 'not_delivered') then p_reason end, '/orders/' || v_oid, v_ts);
       end if;
     end if;
 
-    if v_st[i] = 'accepted' then
+    if v_st[i] = 'confirmed' then
       v_acc_ts := v_ts;
-      if p_notify then
-        for r in select distinct maker_id from order_items where order_id = v_oid loop
-          perform public._demo_notify(r.maker_id, 'new_order', 'New order #' || v_no || ' with your items', null, '/maker', v_ts);
-        end loop;
-      end if;
-    elsif v_st[i] = 'preparing' then
-      for oi in select * from order_items where order_id = v_oid and prep in ('preparing','ready') loop
-        perform public._demo_log(oi.maker_id, 'item_prep_preparing', 'order_item', oi.id::text, jsonb_build_object('name', oi.name, 'order_id', v_oid), v_ts);
+    elsif v_st[i] = 'cooking' then
+      for oi in select * from order_items where order_id = v_oid and prep in ('cooking', 'ready') loop
+        perform public._demo_log(oi.maker_id, 'item_prep_cooking', 'order_item', oi.id::text, jsonb_build_object('name', oi.name, 'order_id', v_oid), v_ts);
       end loop;
     elsif v_st[i] = 'ready' then
       for oi in select * from order_items where order_id = v_oid and prep = 'ready' loop
@@ -165,6 +169,8 @@ begin
       end if;
     elsif v_st[i] = 'cancelled' and p_notify then
       foreach a in array v_admins loop perform public._demo_notify(a, 'order_cancelled', 'Order #' || v_no || ' cancelled', p_reason, '/admin/orders/' || v_oid, v_ts); end loop;
+    elsif v_st[i]::text = 'not_delivered' and p_notify then
+      foreach a in array v_admins loop perform public._demo_notify(a, 'order_not_delivered', 'Order #' || v_no || ' not delivered', p_reason, '/admin/orders/' || v_oid, v_ts); end loop;
     end if;
   end loop;
 
@@ -194,8 +200,8 @@ declare
   custs text[] := array['priya','rahul','fathima','joseph','meera','suresh'];
   v_real_admins uuid[]; a uuid;
 begin
-  if to_regclass('public.orders') is null or to_regclass('public.notifications') is null then
-    raise exception 'Run the migrations (001-004) first.'; end if;
+  if to_regclass('public.orders') is null or to_regclass('public.notifications') is null or to_regclass('public.slots') is null then
+    raise exception 'Run the migrations (001-006) first.'; end if;
   if exists (select 1 from auth.users where email like '%@demo.kadiveetta.test') then
     raise exception 'Demo data already exists. Run supabase/demo/remove_demo.sql first, then run this again.'; end if;
 
@@ -309,6 +315,20 @@ begin
       ('Onion Pakoda','onion_pakoda'),('Unniyappam','unniyappam'),('Kozhukatta','kozhukatta'),('Chicken Cutlet','chicken_cutlet'),('Egg Puff','egg_puff'),('Sulaimani Tea','sulaimani')) m(name, slug)
    where f.name = m.name and f.maker_id in (select id from auth.users where email like '%@demo.kadiveetta.test');
 
+
+  update food_items f set name_ml = m.ml
+    from (values ('Boiled Tapioca (Kappa)','കപ്പ പുഴുങ്ങിയത്'),('Kappa & Fish Curry','കപ്പയും മീൻകറിയും'),('Boiled Peanuts','പുഴുങ്ങിയ നിലക്കടല'),
+                 ('Boiled Eggs','പുഴുങ്ങിയ മുട്ട'),('Boiled Sweet Corn','പുഴുങ്ങിയ ചോളം'),('Pazham Pori','പഴംപൊരി'),('Uzhunnu Vada','ഉഴുന്നുവട'),
+                 ('Parippu Vada','പരിപ്പുവട'),('Sukhiyan','സുഖിയൻ'),('Banana Chips','കായ വറുത്തത്'),('Onion Pakoda','ഉള്ളി പക്കോട'),
+                 ('Unniyappam','ഉണ്ണിയപ്പം'),('Kozhukatta','കൊഴുക്കട്ട'),('Chicken Cutlet','ചിക്കൻ കട്‌ലറ്റ്'),('Egg Puff','മുട്ട പഫ്സ്'),
+                 ('Sulaimani Tea','സുലൈമാനി'),('Beef Roll','ബീഫ് റോൾ'),('Spicy Chips Mix','എരിവുള്ള ചിപ്സ് മിക്സ്')) m(name, ml)
+   where f.name = m.name and f.maker_id in (select id from auth.users where email like '%@demo.kadiveetta.test');
+  update profiles p set pickup_address = m.addr, pickup_lat = m.lat, pickup_lng = m.lng
+    from (values ('lakshmi', 'Lakshmi Nivas, Temple Road (near the well)', 9.9345, 76.2611),
+                 ('bindu',   'Bindu Bhavan, Canal Road', 9.9402, 76.2655),
+                 ('mary',    'Mary Villa, Church Lane', 9.9288, 76.2720)) m(h, addr, lat, lng)
+   where p.id = public._demo_uid(m.h);
+
   -- ---------- 10 days of order history ----------
   for d in reverse 10 .. 1 loop
     n := 3 + ((d * 5) % 4);
@@ -320,25 +340,34 @@ begin
         from (select nm from unnest(names) nm order by random() limit 1 + floor(random() * 3)::int) s;
       v_boy := case when random() < 0.62 then 'arun' else 'sreejith' end;
       if k = n and d % 3 = 0 then v_status := 'cancelled'; v_reason := 'Ordered by mistake';
-      elsif k = 2 and d % 4 = 1 then v_status := 'rejected'; v_reason := 'Sorry, sold out for today';
+      elsif k = 2 and d % 4 = 1 then v_status := 'cancelled'; v_reason := 'Sorry, sold out for today';
       else v_status := 'delivered'; v_reason := null; end if;
       perform public._demo_mk_order(v_cust, v_status, v_created, v_lines,
-                                    case when v_status = 'delivered' then v_boy end, v_reason, null, d >= 3, false, false);
+                                    case when v_status = 'delivered' then v_boy end, v_reason, null, d >= 3, false, v_reason = 'Sorry, sold out for today',
+                                    (array['cod', 'cod', 'upi_later', 'upi_now'])[1 + floor(random() * 4)::int], case when random() < 0.15 then 'phone' else 'web' end);
     end loop;
   end loop;
 
   -- ---------- today: one order in every status (older first, so order numbers climb) ----------
-  perform public._demo_mk_order('priya',  'delivered', v_day0 + v_win * 0.08, '[{"name":"Boiled Tapioca (Kappa)","qty":2},{"name":"Boiled Eggs","qty":3}]', 'arun',     null, null, false, true);
-  perform public._demo_mk_order('rahul',  'delivered', v_day0 + v_win * 0.15, '[{"name":"Pazham Pori","qty":6},{"name":"Uzhunnu Vada","qty":4}]',          'arun',     null, null, false, true);
-  perform public._demo_mk_order('fathima','delivered', v_day0 + v_win * 0.22, '[{"name":"Unniyappam","qty":10},{"name":"Sulaimani Tea","qty":2}]',         'sreejith', null, null, false, true);
-  perform public._demo_mk_order('joseph', 'rejected',  v_day0 + v_win * 0.30, '[{"name":"Kappa & Fish Curry","qty":2}]', null, 'Sorry, the fish curry ran out before we could start.', null, false, true);
-  perform public._demo_mk_order('meera',  'cancelled', v_day0 + v_win * 0.35, '[{"name":"Banana Chips","qty":1}]',       null, 'Ordered by mistake', null, false, true);
-  perform public._demo_mk_order('suresh', 'picked_up', v_day0 + v_win * 0.45, '[{"name":"Chicken Cutlet","qty":4},{"name":"Egg Puff","qty":2}]', 'arun',     null, 'Please call when you reach the gate', false, true);
-  perform public._demo_mk_order('priya',  'ready',     v_day0 + v_win * 0.55, '[{"name":"Boiled Peanuts","qty":3},{"name":"Unniyappam","qty":6}]', 'sreejith', null, null, false, true);
-  perform public._demo_mk_order('rahul',  'preparing', v_day0 + v_win * 0.65, '[{"name":"Pazham Pori","qty":4},{"name":"Boiled Eggs","qty":4},{"name":"Kozhukatta","qty":5}]', 'arun', null, 'Less oil please', false, true);
-  perform public._demo_mk_order('fathima','accepted',  v_day0 + v_win * 0.75, '[{"name":"Boiled Sweet Corn","qty":2},{"name":"Parippu Vada","qty":6}]', null, null, null, false, true);
-  perform public._demo_mk_order('joseph', 'placed',    v_day0 + v_win * 0.85, '[{"name":"Boiled Tapioca (Kappa)","qty":3},{"name":"Banana Chips","qty":2}]', null, null, null, false, true);
-  perform public._demo_mk_order('meera',  'placed',    v_day0 + v_win * 0.92, '[{"name":"Sulaimani Tea","qty":4},{"name":"Egg Puff","qty":3}]', null, null, 'Please send extra chutney', false, true);
+  perform public._demo_mk_order('priya',  'delivered',        v_day0 + v_win * 0.05, '[{"name":"Boiled Tapioca (Kappa)","qty":2},{"name":"Boiled Eggs","qty":3}]', 'arun',     null, null, false, true, false, 'cod');
+  perform public._demo_mk_order('rahul',  'delivered',        v_day0 + v_win * 0.10, '[{"name":"Pazham Pori","qty":6},{"name":"Uzhunnu Vada","qty":4}]',          'arun',     null, null, false, true, false, 'upi_later');
+  perform public._demo_mk_order('fathima','out_for_delivery', v_day0 + v_win * 0.15, '[{"name":"Unniyappam","qty":10},{"name":"Sulaimani Tea","qty":2}]',         'arun',     null, 'Please call when you reach the gate', false, true, false, 'upi_now');
+  perform public._demo_mk_order('joseph', 'not_delivered',    v_day0 + v_win * 0.20, '[{"name":"Kappa & Fish Curry","qty":2}]',                                      'arun',     'Customer not reachable', null, false, true, false, 'cod');
+  perform public._demo_mk_order('meera',  'cancelled',        v_day0 + v_win * 0.25, '[{"name":"Banana Chips","qty":1}]',                                            null,       'Ordered by mistake', null, false, true);
+  perform public._demo_mk_order('suresh', 'picked_up',        v_day0 + v_win * 0.30, '[{"name":"Chicken Cutlet","qty":4},{"name":"Egg Puff","qty":2}]',            'arun',     null, null, false, true, false, 'cod', 'phone');
+  perform public._demo_mk_order('priya',  'ready',            v_day0 + v_win * 0.35, '[{"name":"Boiled Peanuts","qty":3},{"name":"Unniyappam","qty":6}]',          'sreejith', null, null, false, true, false, 'upi_later');
+  perform public._demo_mk_order('rahul',  'cooking',          v_day0 + v_win * 0.40, '[{"name":"Pazham Pori","qty":4},{"name":"Boiled Eggs","qty":4},{"name":"Kozhukatta","qty":5}]', 'arun', null, 'Less oil please', false, true, false, 'cod');
+  perform public._demo_mk_order('fathima','confirmed',        v_day0 + v_win * 0.45, '[{"name":"Boiled Sweet Corn","qty":2},{"name":"Parippu Vada","qty":6}]',     null,       null, null, false, true, false, 'cod');
+  -- tomorrow's pre-orders (still open until tomorrow's cutoff)
+  perform public._demo_mk_order('joseph', 'placed',           v_now - interval '40 minutes', '[{"name":"Boiled Tapioca (Kappa)","qty":3},{"name":"Banana Chips","qty":2}]', null, null, null, false, true, false, 'cod', 'web', ((now() at time zone 'Asia/Kolkata')::date + 1));
+  perform public._demo_mk_order('meera',  'placed',           v_now - interval '15 minutes', '[{"name":"Sulaimani Tea","qty":4},{"name":"Egg Puff","qty":3}]',          null, null, 'Please send extra chutney', false, true, false, 'upi_now', 'web', ((now() at time zone 'Asia/Kolkata')::date + 1));
+  -- each maker's cooking list for today, as the cutoff would have sent it
+  for u in select oi.maker_id, string_agg(x.nm || ' × ' || x.q, ', ' order by x.nm) txt
+           from (select oi2.maker_id, oi2.name nm, sum(oi2.qty) q from order_items oi2 join orders o on o.id = oi2.order_id
+                 where o.delivery_date = (now() at time zone 'Asia/Kolkata')::date and o.status::text not in ('cancelled', 'placed') group by 1, 2) x
+           join (select distinct maker_id from order_items) oi on oi.maker_id = x.maker_id group by oi.maker_id loop
+    perform public._demo_notify(u.maker_id, 'cooking_list', 'Cooking list: Homes 4:30 PM', u.txt, '/maker', v_day0 + v_win * 0.5);
+  end loop;
 
   -- ---------- dish history, user changes, settings: curated activity log + item notifications ----------
   select coalesce(array_agg(ur.user_id), '{}') into v_real_admins from user_roles ur
@@ -388,6 +417,7 @@ end
 $seed$;
 
 drop function if exists public._demo_mk_order(text, order_status, timestamptz, jsonb, text, text, text, boolean, boolean, boolean);
+drop function if exists public._demo_mk_order(text, order_status, timestamptz, jsonb, text, text, text, boolean, boolean, boolean, text, text, date);
 drop function if exists public._demo_log(uuid, text, text, text, jsonb, timestamptz);
 drop function if exists public._demo_notify(uuid, text, text, text, text, timestamptz);
 drop function if exists public._demo_photo(text, text, text);

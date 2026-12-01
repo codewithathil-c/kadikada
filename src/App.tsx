@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText } from "lucide-react";
+import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
 import { ShopProvider } from "@/lib/shop";
 import { CartProvider, useCart } from "@/lib/cart";
@@ -21,10 +21,11 @@ const Cart = lazy(() => import("@/pages/customer/Cart"));
 const Orders = lazy(() => import("@/pages/customer/Orders"));
 const OrderDetail = lazy(() => import("@/pages/customer/OrderDetail"));
 const Profile = lazy(() => import("@/pages/customer/Profile"));
-const MakerQueue = lazy(() => import("@/pages/maker/MakerQueue"));
+const MakerToday = lazy(() => import("@/pages/maker/MakerToday"));
+const Track = lazy(() => import("@/pages/customer/Track"));
 const MakerItems = lazy(() => import("@/pages/maker/MakerItems"));
 const MakerEarnings = lazy(() => import("@/pages/maker/MakerEarnings"));
-const Deliveries = lazy(() => import("@/pages/delivery/Deliveries"));
+const DeliveryRun = lazy(() => import("@/pages/delivery/DeliveryRun"));
 const DeliverySummary = lazy(() => import("@/pages/delivery/DeliverySummary"));
 const Dashboard = lazy(() => import("@/pages/admin/Dashboard"));
 const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
@@ -36,6 +37,8 @@ const AdminDelivery = lazy(() => import("@/pages/admin/AdminDelivery"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 const AdminActivity = lazy(() => import("@/pages/admin/AdminActivity"));
 const AdminMore = lazy(() => import("@/pages/admin/AdminMore"));
+const AdminNewOrder = lazy(() => import("@/pages/admin/AdminNewOrder"));
+const AdminReport = lazy(() => import("@/pages/admin/AdminReport"));
 
 const makerNav: NavItem[] = [
   { to: "/maker", label: T.nav.toPrepare, icon: ClipboardList, end: true },
@@ -52,13 +55,15 @@ const adminNav: NavItem[] = [
   { to: "/admin/items", label: T.nav.items, icon: Package },
   { to: "/admin/users", label: T.nav.users, icon: Users },
   { to: "/admin/more", label: T.nav.more, icon: MoreHorizontal, desktop: false },
+  { to: "/admin/new-order", label: T.nav.newOrder, icon: PhoneCall, mobile: false },
+  { to: "/admin/report", label: T.nav.report, icon: BarChart3, mobile: false },
   { to: "/admin/makers", label: T.admin.makers, icon: ChefHat, mobile: false },
   { to: "/admin/delivery", label: T.admin.deliveryBoys, icon: Bike, mobile: false },
   { to: "/admin/settings", label: T.admin.settings, icon: Settings, mobile: false },
   { to: "/admin/activity", label: T.admin.activity, icon: ScrollText, mobile: false },
 ];
 
-function CustomerRoutes() {
+function CustomerRoutes({ guest }: { guest?: boolean }) {
   const { count } = useCart();
   const nav: NavItem[] = [
     { to: "/", label: T.nav.home, icon: Home, end: true },
@@ -74,9 +79,10 @@ function CustomerRoutes() {
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />
-        <Route path="/orders/:id" element={<OrderDetail />} />
+        <Route path="/track/:token" element={<Track />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/notifications" element={<Notifications />} />
+        {!guest && <Route path="/orders/:id" element={<OrderDetail />} />}
+        {!guest && <Route path="/notifications" element={<Notifications />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -86,7 +92,8 @@ function CustomerRoutes() {
 function AppRoutes() {
   const { session, profile, role, loading, loadError, recovery, refresh, signOut } = useAuth();
   if (loading) return <Loading />;
-  if (!session) return <Routes><Route path="*" element={<Login />} /></Routes>;
+  // guests can browse, order and track without an account
+  if (!session) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<CustomerRoutes guest />} /></Routes>;
   if (recovery) return <ResetPassword />;
   if (loadError || !profile) return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6 text-center">
@@ -112,13 +119,15 @@ function AppRoutes() {
       <Route path="/admin/settings" element={<AdminSettings />} />
       <Route path="/admin/activity" element={<AdminActivity />} />
       <Route path="/admin/more" element={<AdminMore />} />
+      <Route path="/admin/new-order" element={<AdminNewOrder />} />
+      <Route path="/admin/report" element={<AdminReport />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Route></Routes>
   );
   if (role === "maker") return (
     <Routes><Route element={<Layout nav={makerNav} />}>
-      <Route path="/maker" element={<MakerQueue />} />
+      <Route path="/maker" element={<MakerToday />} />
       <Route path="/maker/items" element={<MakerItems />} />
       <Route path="/maker/earnings" element={<MakerEarnings />} />
       <Route path="/notifications" element={<Notifications />} />
@@ -127,7 +136,7 @@ function AppRoutes() {
   );
   if (role === "delivery") return (
     <Routes><Route element={<Layout nav={deliveryNav} />}>
-      <Route path="/delivery" element={<Deliveries />} />
+      <Route path="/delivery" element={<DeliveryRun />} />
       <Route path="/delivery/summary" element={<DeliverySummary />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="*" element={<Navigate to={homeFor(role)} replace />} />

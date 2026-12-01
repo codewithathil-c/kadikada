@@ -1,8 +1,10 @@
+import { ml } from "./strings.ml";
+
 /**
- * ALL interface text lives here. To add Malayalam later, make a second object with the same
- * shape (e.g. `ml`) and pick one by language; no page needs to change.
+ * ALL interface text lives here (English). Malayalam overrides live in strings.ml.ts and are merged
+ * on top when the user picks Malayalam; anything not translated falls back to English.
  */
-export const T = {
+const en = {
   app: { name: "kadiveetta", tagline: "Evening snacks from home kitchens" },
   common: {
     loading: "Loading…", save: "Save", saved: "Saved", cancel: "Cancel", close: "Close", edit: "Edit", delete: "Delete", add: "Add",
@@ -11,10 +13,10 @@ export const T = {
     phone: "Phone", email: "Email", note: "Note", reason: "Reason", signOut: "Sign out", more: "More", continue: "Continue",
     price: "Price", itemsTitle: "Items", back: "Back", less: "Remove one", more1: "Add one", minutes: "minutes", loadMore: "Load more", sure: "Are you sure?",
   },
-  nav: { home: "Home", saved: "Saved", menu: "Menu", cart: "Cart", orders: "Orders", profile: "Profile", toPrepare: "To prepare", myItems: "My items", earnings: "Earnings",
-    deliveries: "Deliveries", summary: "Summary", dashboard: "Home", items: "Items", users: "Users", more: "More" },
+  nav: { home: "Home", saved: "Saved", menu: "Menu", cart: "Cart", orders: "Orders", profile: "Profile", toPrepare: "Cooking list", myItems: "My items", earnings: "Earnings",
+    deliveries: "Run", summary: "Summary", dashboard: "Home", items: "Items", users: "Users", more: "More", newOrder: "New order", report: "Report" },
   auth: {
-    headline: "Evening snacks, made at home", subline: "Order from home kitchens in your neighbourhood", footer: "Fresh from home kitchens · Cash on delivery", loginTitle: "Welcome back", signupTitle: "Create your account", tabLogin: "Log in", tabSignup: "Sign up", password: "Password",
+    headline: "Evening snacks, made at home", subline: "Order from home kitchens in your neighbourhood", footer: "Fresh from home kitchens · Cash or UPI on delivery", browseAsGuest: "Order without an account", loginTitle: "Welcome back", signupTitle: "Create your account", tabLogin: "Log in", tabSignup: "Sign up", password: "Password",
     passwordHint: "At least 6 characters", confirmPassword: "Confirm password", showPassword: "Show password", hidePassword: "Hide password",
     login: "Log in", signup: "Create account", or: "or", google: "Continue with Google", forgot: "Forgot password?",
     forgotTitle: "Reset your password", forgotHint: "Enter your email and we'll send you a link to choose a new password.", sendReset: "Send reset link",
@@ -40,8 +42,9 @@ export const T = {
     },
   },
   onboarding: { title: "Welcome! Tell us about you", hint: "We need your name and phone number so we can deliver your order.", phoneHint: "10-digit Indian mobile number", cta: "Start ordering" },
-  status: { placed: "Placed", accepted: "Accepted", preparing: "Preparing", ready: "Ready", picked_up: "Out for delivery", delivered: "Delivered", rejected: "Rejected", cancelled: "Cancelled" },
-  prep: { pending: "Waiting", preparing: "Preparing", ready: "Ready" },
+  status: { placed: "Placed", confirmed: "Confirmed", cooking: "Cooking", ready: "Ready", picked_up: "Picked up", out_for_delivery: "Out for delivery", delivered: "Delivered",
+    rejected: "Rejected", cancelled: "Cancelled", not_delivered: "Not delivered", refunded: "Refunded" },
+  prep: { pending: "Waiting", cooking: "Cooking", ready: "Ready" },
   approval: { pending: "Pending", approved: "Approved", rejected: "Rejected" },
   unit: { plate: "plate", piece: "piece", packet: "packet" },
   tag: { veg: "Veg", egg: "Egg", non_veg: "Non-veg" },
@@ -89,26 +92,47 @@ export const T = {
     notFound: "Order not found", rejectedWhy: "Reason", cancelledWhy: "Reason", estimated: "Estimated delivery", arriveBy: "Arriving by", deliveryBoy: "Your delivery partner", timeline: "Order timeline",
     deliverTo: "Delivering to", placedAt: "Placed", cancel: "Cancel order", cancelHint: "You can cancel until the kitchen accepts your order.", track: "Track order",
     inProgress: "In progress", past: "Past orders", summary: "Order summary", partnerRole: "Delivery partner",
-    step: { placed: "Placed", accepted: "Accepted", preparing: "Cooking", ready: "Ready", picked_up: "On the way", delivered: "Delivered" },
+    step: { placed: "Placed", confirmed: "Confirmed", cooking: "Cooking", ready: "Ready", picked_up: "Picked up", out_for_delivery: "On the way", delivered: "Delivered" },
     hero: {
-      placed: ["Order placed", "Waiting for the kitchen to accept your order."],
-      accepted: ["Order accepted", "The kitchen has your order and will start cooking soon."],
-      preparing: ["Cooking your snacks", "Fresh from the home kitchen."],
-      ready: ["Ready for pickup", "Your delivery partner is on the way to collect it."],
-      picked_up: ["On the way to you", "Your order is out for delivery."],
+      placed: ["Order placed", "We'll confirm it at the cutoff time. You can still cancel until then."],
+      confirmed: ["Order confirmed", "It's on the cooking list. Fresh cooking starts in the afternoon."],
+      cooking: ["Cooking your snacks", "Fresh from the home kitchen."],
+      ready: ["Packed and ready", "Our delivery partner is collecting it from the kitchen."],
+      picked_up: ["Picked up", "Your snacks have left the kitchen."],
+      out_for_delivery: ["On the way to you", "Your order is out for delivery."],
       delivered: ["Delivered. Enjoy!", "Hope you love your snacks."],
       rejected: ["Order not accepted", "Sorry, the kitchen could not take this order."],
       cancelled: ["Order cancelled", "This order was cancelled."],
+      not_delivered: ["We couldn't deliver", "Our team will call you to sort it out."],
+      refunded: ["Refunded", "Your money has been returned."],
     },
+    slot: "Delivery", cookedAt: (t: string) => `Cooked at ${t}`, madeBy: (n: string) => `Made by ${n}`, payStatus: { unpaid: "Not paid yet", paid: "Paid", refunded: "Refunded" },
+    cancelUntil: (t: string) => `You can cancel until ${t} on the delivery day.`, saveLink: "Bookmark this page to check your order any time.",
+    guestTitle: "Orders on this phone", guestHint: "Orders you placed without logging in are kept on this phone.", login: "Log in to see all your orders",
   },
   profile: { title: "Profile", details: "Your details", addresses: "Saved addresses", noAddresses: "No saved addresses yet.", noAddressesHint: "Save an address once and checkout takes seconds.", accountSection: "Account" },
   items: {
-    mine: "My items", add: "Add item", edit: "Edit item", photo: "Photo", description: "Description", todayQty: "Today's quantity", category: "Category", unit: "Unit", tag: "Type",
+    mine: "My items", add: "Add item", edit: "Edit item", photo: "Photo", description: "Description", todayQty: "Max per day", todayQtyHint: "The most you can make on one day. Orders stop when this is reached.", nameMl: "Name in Malayalam (optional)", category: "Category", unit: "Unit", tag: "Type",
     availableToday: "Available today", needsApproval: "Changes to the name, price or photo need the admin's approval before customers see the item.",
     adminNote: "Admin note", left: "left", on: "On", off: "Off", emptyTitle: "No items yet", emptyHint: "Add your first snack with a photo and price.",
   },
+  today: {
+    title: "Cooking list", forDay: (d: string) => `For ${d}`, lockedTitle: "Orders are still coming in", lockedHint: (t: string) => `The list is final at ${t}. You'll get an alert.`,
+    totals: "Total to cook", orders: (n: number) => `${n} ${n === 1 ? "order" : "orders"}`, startCooking: "Started cooking", allReady: "Ready for pickup", done: "All ready ✓",
+    packing: "Packing list", packed: "Packed", pickupBy: (t: string) => `Keep it ready by ${t}`, emptyTitle: "No orders for this day", emptyHint: "Your cooking list appears here when customers order your dishes.",
+    tomorrow: "Tomorrow", today: "Today", cooking: "Cooking now", readyN: (a: number, b: number) => `${a} of ${b} ready`, onTheWay: "Collected",
+  },
   queue: { secNew: "New — start cooking", secCooking: "Cooking", secReady: "Ready for pickup", startShort: "Start", readyShort: "Ready", startAll: (n: number) => `Start all (${n})`, readyAll: (n: number) => `All ready (${n})`, title: "Orders to prepare", emptyTitle: "Nothing to prepare", emptyHint: "New orders appear here as soon as the admin accepts them.", start: "Start preparing", ready: "Mark ready", readyDone: "Ready ✓" },
   earn: { byDay: "Day by day", title: "My earnings", note: "Counts delivered orders only.", emptyTitle: "No earnings yet", emptyHint: "Delivered items will be counted here." },
+  run: {
+    title: "Today's run", noRunTitle: "No run assigned", noRunHint: "When the admin assigns today's orders to you, the pickup list shows here.",
+    step1: "1. Pick up from kitchens", step2: "2. Deliver", collected: "Collected ✓", collect: "Mark collected", notReady: "Not ready yet", packs: (n: number) => `${n} ${n === 1 ? "pack" : "packs"}`,
+    start: "Start deliveries", startHint: "Collect from all kitchens first", delivered: "Delivered", notDelivered: "Not delivered", howPaid: "How did they pay?",
+    cash: "Cash", upi: "UPI", alreadyPaid: "Already paid", monthly: "Monthly bill", amount: "Amount received (₹)", showQr: "Show UPI QR", toCollect: "To collect",
+    paid: "Paid ✓", reasons: ["Not at home", "Phone not reachable", "Wrong address", "Refused the order", "Other"], cashInHand: "Cash in hand", upiTotal: "UPI received",
+    doneCount: (a: number, b: number) => `${a} of ${b} done`, offline: "You're offline: showing the last saved list.", call: "Call", map: "Map", allDone: "All done for today 🎉",
+    pending: "Still to deliver", finished: "Done",
+  },
   delivery: {
     onHint: "You will get new orders", map: "Map", history: "Recent days", toHandOverTotal: "Cash to hand over", title: "My deliveries", onDuty: "On duty", offDuty: "Off duty", dutyHint: "Turn on to receive deliveries", emptyTitle: "No deliveries assigned", emptyHint: "Stay on duty — new orders will show up here.",
     collect: "Collect", pickedUp: "Picked up", waiting: "Waiting for food to be ready", delivered: "Delivered", cashCollected: "Cash collected (₹)", summary: "Today's summary",
@@ -148,7 +172,40 @@ export const T = {
     deliveryBoys: "Delivery boys", noBoys: "No delivery boys yet", noBoysHint: "Go to Users and change someone's role to Delivery.", markSettled: "Mark cash settled", settledOk: "Marked as settled",
     settings: "Settings", activity: "Activity log", byUser: "User", byAction: "Action", from: "From", to: "To", noActivity: "No activity found", system: "System",
   },
+  checkout: {
+    when: "When should we deliver?", slotLeft: (t: string) => `Order in ${t}`, closedAt: (t: string) => `Closed at ${t}`, cutoffNote: (t: string) => `Order before ${t} on the day`,
+    you: "Your details", house: "House name / number", street: "Street / road", landmark: "Landmark", area: "Area", pay: "How will you pay?",
+    payOpts: { cod: ["Cash on delivery", "Pay the delivery partner"], upi_later: ["UPI on delivery", "Scan the QR when it arrives"], upi_now: ["Pay now by UPI", "Pay now, we'll mark it paid"] },
+    loginInstead: "Have an account? Log in", guestNote: "No account needed. We'll send your order link.", successTitle: "Order placed!", successSub: (d: string, w: string) => `Delivery ${d}, ${w}`,
+    sendWa: "Send order on WhatsApp", track: "Track my order", payNow: "Pay now", payLater: "Once paid, the shop will mark it as paid.", reasonName: "Enter your name and phone",
+    reasonHouse: "Enter your house name and area", reasonSlot: "Choose a delivery time", waText: (n: number, total: string, when: string) => `Hi! I placed order #${n} (${total}) for ${when}.`,
+    orderFor: "Ordering for", change: "Change",
+  },
+  menuPre: {
+    cutoff: (slot: string, left: string, t: string) => `Order in ${left} for today's ${slot} delivery (closes ${t})`, tomorrow: (w: string) => `Today's orders are closed. Pre-order now for tomorrow, ${w}.`,
+    paused: "We're not taking orders right now", fssai: (n: string) => `FSSAI reg. no. ${n}`, whatsapp: "Order on WhatsApp", forDay: (d: string) => `Stock for ${d}`,
+  },
+  pay: { scan: "Scan with any UPI app", openApp: "Open UPI app", markPaid: "Mark as paid", paidVia: { cash: "Cash", upi: "UPI", already_paid: "Paid in advance", monthly_bill: "Monthly bill" },
+    method: { cod: "Cash on delivery", upi_later: "UPI on delivery", upi_now: "UPI paid now" } },
+  lang: { title: "Language", en: "English", ml: "മലയാളം" },
+  report: {
+    title: "Daily report", sales: "Sales (delivered)", booked: "Booked", cash: "Cash", upi: "UPI", unpaid: "Delivered but unpaid", items: "Dishes sold", makers: "Makers",
+    slots: "Orders by delivery time", statuses: "Orders by status", notDelivered: "Not delivered", pieces: "pieces", share: "Share on WhatsApp", none: "No orders for this day",
+  },
+  newOrder: {
+    title: "New order by phone", source: "Order came by", phone: "Phone", whatsapp: "WhatsApp", customer: "Customer", items: "Dishes", add: "Add dish", place: "Save order",
+    placed: (n: number) => `Order #${n} saved`, after: "Cutoff has passed: this order goes straight to the cooking list.",
+  },
+  ops: {
+    runCutoff: "Run cutoff now", cutoffDone: (n: number) => `${n} orders confirmed`, assignRun: "Assign delivery run", assignHint: "Give every order for this day and time to one delivery boy.",
+    assigned: (n: number) => `${n} orders assigned`, markPaid: "Mark paid", refund: "Refund", retry: "Try delivery again", reject: "Reject", cancel: "Cancel order", paidOk: "Marked as paid",
+    pickupAddress: "Pickup address (for the delivery boy)", pickupSaved: "Pickup address saved", forDate: "Delivery date", todayOrders: "Today's deliveries", tomorrowOrders: "Tomorrow",
+    phoneOrder: "Phone order", guest: "Guest", payment: "Payment",
+  },
   settings: {
+    slots: "Delivery times", slotsHint: "Customers pick one of these. Orders close at the cutoff time on the delivery day.", slotName: "Name", start: "From", end: "To", cutoff: "Cutoff",
+    kind: { home: "Homes", hotel: "Hotels only", any: "Everyone" }, forWho: "For", addSlot: "Add delivery time", pickupTime: "Pickup from makers at", upiId: "UPI ID", upiName: "Name on UPI",
+    whatsapp: "WhatsApp number", fssai: "FSSAI registration number", banner: "Notice on the menu (optional)", daysAhead: "Pre-order up to (days ahead)", payments: "Payments & contact",
     openHint: "Turn off to close the shop immediately.", approvalHint: "New dishes and changes to name, price or photo wait for you to approve.", hours: "Ordering hours", hoursHint: "Customers can browse any time but can only order between these times (India time).", noAreas: "No delivery areas yet. Customers cannot order until you add one.", unsaved: "You have unsaved changes", discard: "Discard",
     shop: "Shop", closedMessage: "Message when closed", opens: "Ordering opens", closes: "Ordering closes", minOrder: "Minimum order (₹)", needApproval: "New food items need admin approval",
     areas: "Delivery areas & charges (₹)", areaName: "Area name", categories: "Food categories", categoryName: "Category name",
@@ -160,5 +217,30 @@ export const T = {
     item_prep_preparing: "Started preparing", item_prep_ready: "Marked ready", role_changed: "Role changed", user_blocked: "User blocked", user_unblocked: "User unblocked",
     duty_changed: "Duty changed", settings_update: "Settings changed", delivery_area_insert: "Area added", delivery_area_update: "Area changed", delivery_area_delete: "Area removed",
     category_insert: "Category added", category_update: "Category changed", category_delete: "Category removed",
+    order_confirmed: "Order confirmed", order_not_delivered: "Not delivered", order_refunded: "Refunded",
   },
-} as const;
+};
+
+export type Strings = typeof en;
+type DeepPartial<X> = { [K in keyof X]?: X[K] extends (...a: never[]) => unknown ? X[K] : X[K] extends readonly unknown[] ? X[K] : X[K] extends object ? DeepPartial<X[K]> : X[K] };
+export type Overrides = DeepPartial<Strings>;
+
+export type Lang = "en" | "ml";
+const LANG_KEY = "kadiveetta.lang";
+export const savedLang = (): Lang | null => { try { const v = localStorage.getItem(LANG_KEY); return v === "ml" || v === "en" ? v : null; } catch { return null; } };
+export const lang: Lang = savedLang() ?? "en";
+/** Save the choice and reload so every screen re-renders in the new language. */
+export const setLang = (l: Lang, reload = true) => { try { localStorage.setItem(LANG_KEY, l); } catch { /* private mode */ } if (reload && l !== lang) location.reload(); };
+
+function merge<A>(base: A, over: unknown): A {
+  if (!over || typeof over !== "object" || Array.isArray(over)) return (over ?? base) as A;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(over)) {
+    const b = out[k];
+    out[k] = b && typeof b === "object" && !Array.isArray(b) && typeof v === "object" && !Array.isArray(v) ? merge(b, v) : v;
+  }
+  return out as A;
+}
+export const T: Strings = lang === "ml" ? merge(en, ml) : en;
+/** dish name in the chosen language */
+export const dishName = (i: { name: string; name_ml?: string | null }) => (lang === "ml" && i.name_ml) || i.name;

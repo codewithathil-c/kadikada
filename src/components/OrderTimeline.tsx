@@ -7,7 +7,7 @@ export function OrderTimeline({ events }: { events: OrderEvent[] }) {
   return (
     <ol className="space-y-0">
       {events.map((e, i) => {
-        const bad = e.status === "rejected" || e.status === "cancelled";
+        const bad = ["rejected", "cancelled", "not_delivered", "refunded"].includes(e.status);
         return (
           <li key={e.id} className="flex gap-3">
             <div className="flex flex-col items-center">

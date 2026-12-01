@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 import type { Notif } from "@/lib/types";
 
 const icon = (k: string): [string, string] =>
-  k === "new_order" ? ["🛎️", "bg-amber-100"] : k === "order_ready" ? ["🛍️", "bg-green-100"] : k === "order_assigned" ? ["🛵", "bg-indigo-100"]
+  k === "cooking_list" ? ["📋", "bg-orange-100"] : k === "cutoff" ? ["⏰", "bg-amber-100"] : k === "order_not_delivered" ? ["📵", "bg-red-100"]
+  : k === "order_confirmed" ? ["✅", "bg-blue-100"] : k === "order_cooking" ? ["👩‍🍳", "bg-orange-100"] : k === "order_out_for_delivery" ? ["🛵", "bg-indigo-100"]
+  : k === "new_order" ? ["🛎️", "bg-amber-100"] : k === "order_ready" ? ["🛍️", "bg-green-100"] : k === "order_assigned" ? ["🛵", "bg-indigo-100"]
   : k === "order_cancelled" || k === "order_rejected" || k === "item_rejected" ? ["✖️", "bg-red-100"] : k === "order_accepted" || k === "item_approved" ? ["✅", "bg-blue-100"]
   : k === "order_delivered" ? ["🎉", "bg-green-100"] : k === "order_preparing" ? ["👩‍🍳", "bg-orange-100"] : k === "order_picked_up" ? ["🛵", "bg-indigo-100"]
   : k === "item_pending" ? ["🥘", "bg-yellow-100"] : k === "test" ? ["🔔", "bg-brand-100"] : ["🔔", "bg-slate-100"];

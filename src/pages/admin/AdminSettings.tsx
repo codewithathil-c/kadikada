@@ -1,28 +1,32 @@
 import { useEffect, useState } from "react";
-import { Clock, FolderTree, MapPin, Store, Trash2 } from "lucide-react";
+import { Clock, FolderTree, MapPin, Plus, Store, Trash2, Wallet } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useShop } from "@/lib/shop";
 import { hhmm } from "@/lib/format";
-import { Field, Input, PageHead, SectionCard, Skeleton, Switch, useAction } from "@/components/ui/kit";
+import { Field, Input, PageHead, SectionCard, Select, Skeleton, Switch, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { StickyBar } from "@/components/StickyBar";
 import { T } from "@/lib/strings";
-import type { Area, Category } from "@/lib/types";
+import type { Area, Category, Settings, Slot } from "@/lib/types";
 
 type Db = (fn: () => PromiseLike<{ error: { message: string } | null }>, ok?: string) => Promise<unknown>;
 
 export default function AdminSettings() {
-  const { settings, areas, categories, reload } = useShop();
+  const { settings, areas, categories, slots, reload } = useShop();
   const { run, busy } = useAction();
-  const [f, setF] = useState({ is_open: true, closed_message: "", open_time: "15:00", close_time: "19:30", min_order: "0", require_item_approval: true });
+  const [f, setF] = useState(() => toForm(null));
   const [newArea, setNewArea] = useState({ name: "", charge: "" });
   const [newCat, setNewCat] = useState("");
-  useEffect(() => { if (settings) setF({ ...settings, open_time: hhmm(settings.open_time), close_time: hhmm(settings.close_time), min_order: String(settings.min_order) }); }, [settings]);
+  useEffect(() => { if (settings) setF(toForm(settings)); }, [settings]);
   if (!settings) return <div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-64" /></div>;
   const db: Db = (fn, ok) => run(async () => { const { error } = await fn(); if (error) throw new Error(error.message); reload(); }, ok);
-  const dirty = f.is_open !== settings.is_open || f.closed_message !== settings.closed_message || f.open_time !== hhmm(settings.open_time) || f.close_time !== hhmm(settings.close_time)
-    || Number(f.min_order) !== Number(settings.min_order) || f.require_item_approval !== settings.require_item_approval;
-  const save = () => db(() => supabase.from("shop_settings").update({ ...f, min_order: Number(f.min_order) || 0 }).eq("id", 1), T.common.saved);
+  const dirty = JSON.stringify(f) !== JSON.stringify(toForm(settings));
+  const save = () => db(() => supabase.from("shop_settings").update({
+    is_open: f.is_open, closed_message: f.closed_message, min_order: Number(f.min_order) || 0, require_item_approval: f.require_item_approval,
+    pickup_time: f.pickup_time, max_days_ahead: Math.max(0, Math.min(30, parseInt(f.max_days_ahead) || 0)), banner: f.banner.trim() || null,
+    upi_id: f.upi_id.trim() || null, upi_name: f.upi_name.trim() || null, whatsapp: f.whatsapp.replace(/\D/g, "").slice(-10) || null, fssai: f.fssai.trim() || null,
+  }).eq("id", 1), T.common.saved);
+  const tf = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
     <div className="space-y-4 pb-28">
@@ -40,12 +44,27 @@ export default function AdminSettings() {
             </div>
           </SectionCard>
 
-          <SectionCard title={T.settings.hours} icon={Clock}>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={T.settings.opens}><Input type="time" value={f.open_time} onChange={(e) => setF({ ...f, open_time: e.target.value })} /></Field>
-              <Field label={T.settings.closes}><Input type="time" value={f.close_time} onChange={(e) => setF({ ...f, close_time: e.target.value })} /></Field>
+          <SectionCard title={T.settings.slots} icon={Clock}>
+            <p className="mb-3 text-xs text-muted">{T.settings.slotsHint}</p>
+            <div className="space-y-3">
+              {slots.map((sl) => <SlotRow key={sl.id} s={sl} db={db} busy={busy} />)}
+              <Button variant="outline" className="w-full border-dashed" disabled={busy} onClick={() => db(() => supabase.from("slots").insert({ name: "New delivery time", kind: "home", start_time: "17:00", end_time: "18:00", cutoff_time: "13:00", sort: slots.length + 1 }))}>
+                <Plus size={16} />{T.settings.addSlot}</Button>
             </div>
-            <p className="mt-2 text-xs text-muted">{T.settings.hoursHint}</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-black/15 pt-4">
+              <Field label={T.settings.pickupTime}><Input type="time" value={f.pickup_time} onChange={tf("pickup_time")} /></Field>
+              <Field label={T.settings.daysAhead}><Input type="number" inputMode="numeric" min={0} max={30} value={f.max_days_ahead} onChange={tf("max_days_ahead")} /></Field>
+            </div>
+            <div className="mt-3"><Field label={T.settings.banner}><Input value={f.banner} maxLength={160} onChange={tf("banner")} /></Field></div>
+          </SectionCard>
+
+          <SectionCard title={T.settings.payments} icon={Wallet}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={T.settings.upiId}><Input value={f.upi_id} placeholder="name@okbank" autoCapitalize="none" onChange={tf("upi_id")} /></Field>
+              <Field label={T.settings.upiName}><Input value={f.upi_name} onChange={tf("upi_name")} /></Field>
+              <Field label={T.settings.whatsapp}><Input inputMode="numeric" value={f.whatsapp} placeholder="98xxxxxxxx" onChange={tf("whatsapp")} /></Field>
+              <Field label={T.settings.fssai}><Input value={f.fssai} onChange={tf("fssai")} /></Field>
+            </div>
           </SectionCard>
         </div>
 
@@ -78,11 +97,42 @@ export default function AdminSettings() {
         <StickyBar>
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white p-3 shadow-float">
             <p className="pl-1 text-sm font-bold">{T.settings.unsaved}</p>
-            <div className="flex gap-2"><Button variant="ghost" onClick={() => setF({ ...settings, open_time: hhmm(settings.open_time), close_time: hhmm(settings.close_time), min_order: String(settings.min_order) })}>{T.settings.discard}</Button>
-              <Button disabled={busy || !f.open_time || !f.close_time} onClick={save}>{T.common.save}</Button></div>
+            <div className="flex gap-2"><Button variant="ghost" onClick={() => setF(toForm(settings))}>{T.settings.discard}</Button>
+              <Button disabled={busy || !f.pickup_time} onClick={save}>{T.common.save}</Button></div>
           </div>
         </StickyBar>
       )}
+    </div>
+  );
+}
+
+function toForm(s: Settings | null) {
+  return {
+    is_open: s?.is_open ?? true, closed_message: s?.closed_message ?? "", min_order: String(s?.min_order ?? 0), require_item_approval: s?.require_item_approval ?? true,
+    pickup_time: hhmm(s?.pickup_time ?? "15:15"), max_days_ahead: String(s?.max_days_ahead ?? 7), banner: s?.banner ?? "",
+    upi_id: s?.upi_id ?? "", upi_name: s?.upi_name ?? "", whatsapp: s?.whatsapp ?? "", fssai: s?.fssai ?? "",
+  };
+}
+
+function SlotRow({ s, db, busy }: { s: Slot; db: Db; busy: boolean }) {
+  const init = { name: s.name, kind: s.kind, start_time: hhmm(s.start_time), end_time: hhmm(s.end_time), cutoff_time: hhmm(s.cutoff_time) };
+  const [f, setF] = useState(init);
+  const dirty = JSON.stringify(f) !== JSON.stringify(init);
+  const t = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div className="space-y-2 rounded-xl bg-black/[0.03] p-3">
+      <div className="flex items-center gap-2">
+        <Input value={f.name} onChange={t("name")} aria-label={T.settings.slotName} />
+        <Switch checked={s.active} onChange={(v) => db(() => supabase.from("slots").update({ active: v }).eq("id", s.id))} />
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Field label={T.settings.start}><Input type="time" value={f.start_time} onChange={t("start_time")} /></Field>
+        <Field label={T.settings.end}><Input type="time" value={f.end_time} onChange={t("end_time")} /></Field>
+        <Field label={T.settings.cutoff}><Input type="time" value={f.cutoff_time} onChange={t("cutoff_time")} /></Field>
+        <Field label={T.settings.forWho}><Select value={f.kind} onChange={t("kind")}>{(["home", "hotel", "any"] as const).map((k) => <option key={k} value={k}>{T.settings.kind[k]}</option>)}</Select></Field>
+      </div>
+      {dirty && <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setF(init)}>{T.settings.discard}</Button>
+        <Button size="sm" disabled={busy || !f.name.trim() || f.end_time <= f.start_time} onClick={() => db(() => supabase.from("slots").update({ ...f, name: f.name.trim() }).eq("id", s.id), T.common.saved)}>{T.common.save}</Button></div>}
     </div>
   );
 }

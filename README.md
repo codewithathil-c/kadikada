@@ -8,7 +8,7 @@ React + TypeScript + Tailwind + Supabase (Postgres, Auth, Storage, Realtime). Ho
 1. **Database** – Supabase dashboard → SQL Editor → paste all of `supabase/migrations/001_kadiveetta.sql` → Run.
    (Creates tables, RLS, the `has_role()` function, the `place_order` and other RPCs, triggers, the `food-photos`
    storage bucket and realtime. Run it on a fresh project; it is not re-runnable.)
-   Then run `002_auth_fixes.sql`, `003_grants.sql` and `004_push.sql` from the same folder, in that order (all safe to re-run).
+   Then run `002_auth_fixes.sql`, `003_grants.sql`, `004_push.sql`, `005_popular.sql` and `006_preorder.sql` from the same folder, in that order (all safe to re-run).
    `003_grants.sql` is required on new Supabase projects, otherwise you get "permission denied for table profiles".
 2. **Auth** – Authentication → Providers: Email is on by default. Enable **Google** (needs a Google OAuth client).
    Authentication → URL Configuration: set *Site URL* to your Vercel URL and add it (and `http://localhost:5173`) to *Redirect URLs*.
@@ -49,7 +49,7 @@ If a test alert never arrives: Supabase -> Edge Functions -> `send-push` -> **Lo
 
 ## Demo data (to see every screen filled in)
 
-Run `supabase/demo/seed_demo.sql` in the SQL editor (after migrations 001-004). It adds 3 makers, 3 delivery boys, 7 customers
+Run `supabase/demo/seed_demo.sql` in the SQL editor (after migrations 001-006). If you seeded before 006, run `supabase/demo/remove_demo.sql` first, then `seed_demo.sql` again. It adds 3 makers, 3 delivery boys, 7 customers
 (one blocked), 18 dishes (approved, pending, rejected, sold out, switched off), 10 days of order history, today's orders in every status,
 earnings, cash waiting to be settled, notifications and an activity log. It shows a table of the demo logins when it finishes.
 
@@ -65,6 +65,17 @@ All emails end in `demo.kadiveetta.test`. Use your own admin account to see the 
 * Real customers can see and order the demo dishes while demo data exists.
 * No push alerts are sent for demo rows, and none of your own data or settings are changed.
 * To remove everything: run `supabase/demo/remove_demo.sql`. (Delivery areas and categories it added are kept; delete them in Settings if unwanted.)
+
+## How ordering works (pre-order)
+
+- Customers order **for a delivery time** (Admin -> Settings -> Delivery times). Each time has a **cutoff** (default 1 PM): after it, today's orders for that time close and customers can pre-order for tomorrow.
+- **No account needed**: guests order with name, phone and address and get a private tracking link (`/track/...`). Logged-in customers see all their orders.
+- Payment: cash on delivery, UPI on delivery (the delivery boy shows a QR), or pay now by UPI (QR at checkout; admin taps *Mark paid*). Set your UPI ID in Settings.
+- At the cutoff every Placed order becomes **Confirmed** and each maker gets an alert with their **cooking list**. This runs every 5 minutes if `pg_cron` is enabled (Supabase -> Database -> Extensions -> pg_cron, then re-run `006_preorder.sql`), and also whenever the admin or a maker opens the app.
+- Maker: *Cooking list* -> **Started cooking** -> **Ready for pickup**, then tick the packing list. A dish's quantity is now the **most they can make per day**.
+- Admin: Dashboard -> **Assign delivery run** gives a delivery time's orders to one delivery boy. He collects from each maker's house (set pickup addresses on the Makers page), taps **Start deliveries**, then **Delivered** (cash / UPI / already paid) or **Not delivered** (with a reason).
+- Admin extras: *New order* (phone / WhatsApp orders, also after the cutoff), *Report* (daily money, dishes and makers), Settings for WhatsApp number, FSSAI number, banner and how many days ahead people can order.
+- Language: English / മലയാളം switch on the Profile page (makers start in Malayalam). Add Malayalam dish names in the dish form.
 
 ## Make your account the admin
 

@@ -4,7 +4,10 @@ import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
-import { fmtDateTime, fmtTime, inr } from "@/lib/format";
+import { fmtDateTime, inr } from "@/lib/format";
+import { dayName, slotWindow } from "@/lib/schedule";
+import { savedOrders } from "@/lib/myorders";
+import type { OrderData } from "@/components/order/OrderView";
 import { Empty, ErrorBox, PageHead, Skeleton, useToast } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,9 +15,45 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { T } from "@/lib/strings";
 import type { Order } from "@/lib/types";
 
-const isActive = (o: Order) => !["delivered", "rejected", "cancelled"].includes(o.status);
+const isActive = (o: Pick<Order, "status">) => !["delivered", "rejected", "cancelled", "not_delivered", "refunded"].includes(o.status);
+const when = (o: Pick<Order, "delivery_date" | "slot_start" | "slot_end">) => `${dayName(o.delivery_date, { today: T.today.today, tomorrow: T.today.tomorrow })}, ${slotWindow(o)}`;
+
+/** Guests: orders placed on this phone, looked up by their private links. */
+function GuestOrders() {
+  const saved = savedOrders().slice(0, 15);
+  const { data, loading } = useData(async () => {
+    const all = await Promise.all(saved.map(async (s) => { const r = await supabase.rpc("track_order", { p_token: s.token }); return r.data ? { token: s.token, d: r.data as OrderData } : null; }));
+    return all.filter((x): x is { token: string; d: OrderData } => !!x);
+  }, []);
+  if (loading) return <div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-28" /></div>;
+  return (
+    <div className="space-y-4">
+      <PageHead title={T.orders.title} />
+      {!data?.length ? <Empty emoji="🧾" title={T.orders.emptyTitle} hint={T.orders.guestHint}><Link to="/"><Button size="lg">{T.cart.browse}</Button></Link></Empty> : (
+        <section className="space-y-3">
+          <p className="text-sm text-muted">{T.orders.guestHint}</p>
+          {data.map(({ token, d }) => (
+            <Link key={token} to={`/track/${token}`} className="block">
+              <Card className={`space-y-2 p-4 ${isActive(d.order) ? "border-brand/40 bg-brand-50/60" : ""}`}>
+                <div className="flex items-center justify-between"><span className="text-lg font-extrabold">{T.orders.number(d.order.order_no)}</span><StatusBadge s={d.order.status} /></div>
+                <p className="line-clamp-2 text-sm text-ink/80">{d.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
+                <div className="flex items-center justify-between text-sm"><span className="font-bold">{inr(d.order.total)} <span className="font-medium text-muted">· {when(d.order)}</span></span><ChevronRight size={18} className="text-brand" /></div>
+              </Card>
+            </Link>
+          ))}
+        </section>
+      )}
+      <Link to="/login" className="block text-center text-sm font-bold text-brand">{T.orders.login}</Link>
+    </div>
+  );
+}
 
 export default function Orders() {
+  const { session } = useAuth();
+  return session ? <MyOrders /> : <GuestOrders />;
+}
+
+function MyOrders() {
   const { session } = useAuth();
   const cart = useCart();
   const nav = useNavigate();
@@ -47,7 +86,7 @@ export default function Orders() {
                 <div className="flex items-center justify-between"><span className="text-lg font-extrabold">{T.orders.number(o.order_no)}</span><StatusBadge s={o.status} /></div>
                 <p className="line-clamp-2 text-sm text-ink/80">{items(o)}</p>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold">{inr(o.total)}{o.est_delivery && <span className="ml-2 font-medium text-muted">· {T.orders.arriveBy} {fmtTime(o.est_delivery)}</span>}</span>
+                  <span className="text-sm font-bold">{inr(o.total)}<span className="ml-2 font-medium text-muted">· {when(o)}</span></span>
                   <span className="flex items-center text-sm font-bold text-brand">{T.orders.track}<ChevronRight size={18} /></span>
                 </div>
               </Card>

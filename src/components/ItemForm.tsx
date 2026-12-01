@@ -14,7 +14,7 @@ export function ItemForm({ open, onClose, item, onSaved }: { open: boolean; onCl
   const { session } = useAuth();
   const { categories, settings } = useShop();
   const [f, setF] = useState({
-    name: item?.name ?? "", description: item?.description ?? "", price: item ? String(item.price) : "",
+    name: item?.name ?? "", name_ml: item?.name_ml ?? "", description: item?.description ?? "", price: item ? String(item.price) : "",
     category_id: item?.category_id ?? "", unit: (item?.unit ?? "plate") as Unit, tag: (item?.tag ?? "veg") as Tag,
     qty: item ? String(item.qty) : "0", available: item?.available ?? true,
   });
@@ -33,7 +33,7 @@ export function ItemForm({ open, onClose, item, onSaved }: { open: boolean; onCl
       if (up.error) throw up.error;
       photo_url = supabase.storage.from("food-photos").getPublicUrl(path).data.publicUrl;
     }
-    const row = { name: f.name.trim(), description: f.description.trim() || null, price: Number(f.price), category_id: f.category_id || null,
+    const row = { name: f.name.trim(), name_ml: f.name_ml.trim() || null, description: f.description.trim() || null, price: Number(f.price), category_id: f.category_id || null,
       unit: f.unit, tag: f.tag, qty: Math.max(0, parseInt(f.qty) || 0), available: f.available, photo_url };
     const { error } = item ? await supabase.from("food_items").update(row).eq("id", item.id) : await supabase.from("food_items").insert({ ...row, maker_id: session!.user.id });
     if (error) throw error;
@@ -49,10 +49,11 @@ export function ItemForm({ open, onClose, item, onSaved }: { open: boolean; onCl
           <input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
         <Field label={T.common.name}><Input value={f.name} onChange={set("name")} /></Field>
+        <Field label={T.items.nameMl}><Input value={f.name_ml} onChange={set("name_ml")} lang="ml" /></Field>
         <Field label={T.items.description}><Textarea value={f.description} onChange={set("description")} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={`${T.common.price} (₹)`}><Input type="number" inputMode="decimal" min={0} value={f.price} onChange={set("price")} /></Field>
-          <Field label={T.items.todayQty}><Input type="number" inputMode="numeric" min={0} value={f.qty} onChange={set("qty")} /></Field>
+          <Field label={T.items.todayQty} hint={T.items.todayQtyHint}><Input type="number" inputMode="numeric" min={0} value={f.qty} onChange={set("qty")} /></Field>
           <Field label={T.items.category}><Select value={f.category_id} onChange={set("category_id")}><option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label={T.items.unit}><Select value={f.unit} onChange={set("unit")}>{(["plate", "piece", "packet"] as Unit[]).map((u) => <option key={u} value={u}>{T.unit[u]}</option>)}</Select></Field>
           <Field label={T.items.tag}><Select value={f.tag} onChange={set("tag")}>{(["veg", "egg", "non_veg"] as Tag[]).map((u) => <option key={u} value={u}>{T.tag[u]}</option>)}</Select></Field>

@@ -1,20 +1,22 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, Plus } from "lucide-react";
+import { Clock, MessageCircle, Plus, Timer } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData, useTick } from "@/lib/data";
 import { useShop } from "@/lib/shop";
 import { useCart } from "@/lib/cart";
 import { useFavs } from "@/lib/favs";
 import { setSelectedAddress, useSelectedAddress } from "@/lib/address";
-import { inr, orderingState, to12h } from "@/lib/format";
+import { inr } from "@/lib/format";
+import { dayName, fmtLeft, nextDelivery, slotWindow, t12, waLink } from "@/lib/schedule";
+import { useAuth } from "@/lib/auth";
 import { Empty, ErrorBox, Input, Sheet, Skeleton } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { DishCard, DishSkeletons } from "@/components/DishCard";
 import { ItemSheet } from "@/components/ItemSheet";
 import { AddressForm } from "@/components/AddressForm";
 import { CategoryTiles, DeliverCard, HeroCarousel, HomeHeader, PopularCard, PromoCard, SectionHead, type Slide } from "@/components/home/parts";
-import { T } from "@/lib/strings";
+import { T, dishName } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { Address, FoodItem, Tag } from "@/lib/types";
 
@@ -24,7 +26,10 @@ interface LastOrder { order_no: number; order_items: { item_id: string | null; n
 export default function Menu() {
   useTick(30000);
   const nav = useNavigate();
-  const { settings, categories } = useShop();
+  const { settings, categories, slots } = useShop();
+  const { session } = useAuth();
+  const next = nextDelivery(slots);
+  const stockDay = next?.date ?? null;
   const cart = useCart();
   const favs = useFavs();
   const [q, setQ] = useState("");
@@ -38,17 +43,24 @@ export default function Menu() {
   const [addingAddr, setAddingAddr] = useState(false);
   const [open, setOpen] = useState<FoodItem | null>(null);
 
-  const { data, loading, error, reload } = useData(
-    async () => unwrap(await supabase.from("food_items").select("*").eq("approval", "approved").eq("available", true).order("name")) as FoodItem[],
-    [], ["food_items"]);
-  const addrs = useData(async () => unwrap(await supabase.from("addresses").select("*, delivery_areas(name, charge)").order("created_at")) as Address[], []);
-  const pop = useData(async () => { const r = await supabase.rpc("popular_items", { p_days: 30 }); return r.error ? null : (r.data as { item_id: string; orders: number }[]); }, []);   // null if 005_popular.sql is not installed
-  const last = useData(async () => (unwrap(await supabase.from("orders").select("order_no, order_items(item_id, name, qty)").eq("status", "delivered").order("created_at", { ascending: false }).limit(1)) as LastOrder[])[0] ?? null, []);
+  // qty on each dish = how many are still left for the next delivery day (food_items.qty is the maker's max per day)
+  const { data, loading, error, reload } = useData(async () => {
+    const [it, rem] = await Promise.all([
+      supabase.from("food_items").select("*").eq("approval", "approved").eq("available", true).order("name"),
+      supabase.rpc("menu_remaining", { p_date: stockDay }),
+    ]);
+    const left = new Map(((rem.data ?? []) as { item_id: string; remaining: number }[]).map((r) => [r.item_id, r.remaining]));
+    return (unwrap(it) as FoodItem[]).map((i) => ({ ...i, name: dishName(i), qty: Math.max(0, left.get(i.id) ?? i.qty) }));
+  }, [stockDay], ["food_items"]);
+  const addrs = useData(async () => session ? unwrap(await supabase.from("addresses").select("*, delivery_areas(name, charge)").order("created_at")) as Address[] : [], [session?.user.id]);
+  const pop = useData(async () => { const r = await supabase.rpc("popular_items", { p_days: 30 }); return r.error ? null : (r.data as { item_id: string; orders: number }[]); }, [session?.user.id]);   // null if not installed or guest
+  const last = useData(async () => session ? (unwrap(await supabase.from("orders").select("order_no, order_items(item_id, name, qty)").eq("status", "delivered").order("created_at", { ascending: false }).limit(1)) as LastOrder[])[0] ?? null : null, [session?.user.id]);
 
   const selId = useSelectedAddress();
   const addr = addrs.data?.find((a) => a.id === selId) ?? addrs.data?.[0];
   const addrLine = addr ? `${addr.label || addr.house}, ${addr.delivery_areas?.name ?? ""}`.replace(/, $/, "") : T.home.addAddress;
-  const state = orderingState(settings);
+  const canOrder = !!settings?.is_open && !!next;
+  const dayLabels = { today: T.today.today, tomorrow: T.today.tomorrow };
 
   const query = q.trim().toLowerCase();
   const filtersActive = diet !== "all" || favsOnly || cap > 0 || sort !== "rec";
@@ -76,15 +88,15 @@ export default function Menu() {
   const minCharge = Math.min(...(addrs.data?.map((a) => a.delivery_areas?.charge ?? Infinity) ?? [Infinity]));
   const slides: Slide[] = [];
   const p0 = popular.items[0] ?? data?.[0];
-  if (settings && p0) slides.push({ key: "brand", chip: state.open ? `${T.home.heroOpenBadge} · ${T.home.until(to12h(settings.close_time))}` : state.reason === "closed" ? settings.closed_message : T.home.heroClosedSub(to12h(settings.open_time)),
-    lines: T.home.heroLines, sub: T.home.heroSub, cta: state.open ? T.home.heroOrder : T.home.heroBrowse, onCta: goMenu, photo: { url: p0.photo_url, tag: p0.tag } });
+  if (settings && p0) slides.push({ key: "brand", chip: !settings.is_open ? settings.closed_message : next ? `${dayName(next.date, dayLabels)} · ${slotWindow(next.slot)}` : T.home.heroOpenBadge,
+    lines: T.home.heroLines, sub: T.home.heroSub, cta: canOrder ? T.home.heroOrder : T.home.heroBrowse, onCta: goMenu, photo: { url: p0.photo_url, tag: p0.tag } });
   const f1 = popular.items[1];
   if (f1) slides.push({ key: "dish", chip: popular.real ? T.home.popular : T.home.heroDishKicker, lines: [f1.name.toUpperCase()], sub: f1.qty <= 5 ? T.home.heroLeft(f1.qty) : f1.description ?? T.menu.perUnit(T.unit[f1.unit]), cta: T.home.heroAdd, onCta: () => setOpen(f1), photo: { url: f1.photo_url, tag: f1.tag } });
   const f2 = popular.items[2];
   if (f2 && Number.isFinite(minCharge)) slides.push({ key: "delivery", chip: T.home.heroCod, lines: T.home.heroDeliveryLines, sub: T.home.heroDeliverySub(inr(minCharge)), cta: T.home.heroBrowse, onCta: goMenu, photo: { url: f2.photo_url, tag: f2.tag } });
 
   const clear = () => { setQ(""); setCat("all"); setDiet("all"); setFavsOnly(false); setCap(0); setSort("rec"); };
-  const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={state.open} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />;
+  const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />;
   const reorder = () => {
     const l: Record<string, number> = {};
     last.data?.order_items.forEach((i) => { const it = i.item_id ? byId.get(i.item_id) : undefined; if (it && it.qty > 0) l[it.id] = Math.min(i.qty, it.qty); });
@@ -95,16 +107,23 @@ export default function Menu() {
   return (
     <div className="space-y-5 md:mx-auto md:max-w-3xl">
       <HomeHeader />
-      <DeliverCard line={addrLine} onAddress={() => setSheet("address")} searchOpen={searchOpen} onSearch={() => { setSearchOpen(!searchOpen); if (searchOpen) setQ(""); }} onFilters={() => setSheet("filters")} filtersActive={filtersActive} />
+      <DeliverCard line={addrLine} onAddress={() => session ? setSheet("address") : nav("/cart")} searchOpen={searchOpen} onSearch={() => { setSearchOpen(!searchOpen); if (searchOpen) setQ(""); }} onFilters={() => setSheet("filters")} filtersActive={filtersActive} />
       {searchOpen && <Input autoFocus type="search" enterKeyHint="search" placeholder={T.menu.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={T.menu.search} />}
 
-      {!state.open && settings && (
+      {settings && !settings.is_open ? (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <span className="rounded-full bg-amber-100 p-2 text-amber-800"><Clock size={20} /></span>
-          <div><p className="font-bold text-amber-950">{state.reason === "closed" ? settings.closed_message : T.menu.outsideHours}</p>
-            <p className="text-sm text-amber-900/80">{state.reason === "closed" ? T.menu.opensAt(to12h(settings.open_time), to12h(settings.close_time)) : state.phase === "after" ? T.menu.closedTomorrowHint(to12h(settings.open_time)) : T.menu.closedHint(to12h(settings.open_time))}</p></div>
+          <div><p className="font-bold text-amber-950">{T.menuPre.paused}</p><p className="text-sm text-amber-900/80">{settings.closed_message}</p></div>
+        </div>
+      ) : next && (
+        <div className={cn("flex items-center gap-3 rounded-2xl p-3.5", next.cutoffLeftMs != null ? "bg-ink text-white" : "border border-amber-200 bg-amber-50 text-amber-950")}>
+          <span className={cn("rounded-full p-2", next.cutoffLeftMs != null ? "bg-white/15" : "bg-amber-100 text-amber-800")}><Timer size={20} /></span>
+          <p className="text-sm font-semibold leading-snug">{next.cutoffLeftMs != null
+            ? T.menuPre.cutoff(next.slot.name, fmtLeft(next.cutoffLeftMs), t12(next.slot.cutoff_time))
+            : T.menuPre.tomorrow(slotWindow(next.slot))}</p>
         </div>
       )}
+      {settings?.banner && <div className="rounded-2xl bg-brand-50 p-3.5 text-sm font-semibold text-brand-hover">{settings.banner}</div>}
 
       {loading ? <><Skeleton className="h-[13rem] rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty emoji="🥜" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
         <>
@@ -122,7 +141,7 @@ export default function Menu() {
                 <section>
                   <SectionHead title={popular.real ? T.home.popular : T.home.fresh} onSeeAll={() => setSheet("popular")} />
                   <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
-                    {popular.items.map((i) => <PopularCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={state.open} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />)}
+                    {popular.items.map((i) => <PopularCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />)}
                   </div>
                 </section>
               )}
@@ -143,7 +162,14 @@ export default function Menu() {
         </>
       )}
 
-      <ItemSheet item={open} canOrder={state.open} onClose={() => setOpen(null)} />
+      {(settings?.whatsapp || settings?.fssai) && (
+        <footer className="space-y-3 pt-2 text-center">
+          {settings.whatsapp && <a href={waLink(settings.whatsapp, "Hi! I'd like to order.")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white shadow-card"><MessageCircle size={18} />{T.menuPre.whatsapp}</a>}
+          {settings.fssai && <p className="text-xs text-muted">{T.menuPre.fssai(settings.fssai)}</p>}
+        </footer>
+      )}
+
+      <ItemSheet item={open} canOrder={canOrder} onClose={() => setOpen(null)} />
 
       <Sheet open={sheet === "filters"} onClose={() => setSheet(null)} title={T.home.filters}>
         <div className="space-y-5">

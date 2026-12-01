@@ -9,10 +9,26 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AddressForm } from "@/components/AddressForm";
 import { AlertsCard } from "@/components/AlertsCard";
+import { LangSwitch } from "@/components/LangSwitch";
+import { Link } from "react-router-dom";
 import { T } from "@/lib/strings";
 import type { Address } from "@/lib/types";
 
 export default function Profile() {
+  const { session } = useAuth();
+  if (!session) return (
+    <div className="space-y-5 pb-4">
+      <Card className="flex flex-col items-center gap-2 bg-gradient-to-br from-brand-50 to-white p-6 text-center">
+        <span className="text-4xl">👋</span><h1 className="text-xl font-extrabold">{T.auth.headline}</h1><p className="text-sm text-muted">{T.checkout.guestNote}</p>
+        <Link to="/login" className="mt-2 w-full"><Button size="lg" className="w-full">{T.auth.tabLogin} / {T.auth.tabSignup}</Button></Link>
+      </Card>
+      <LangSwitch />
+    </div>
+  );
+  return <MyProfile />;
+}
+
+function MyProfile() {
   const { profile, session, refresh, signOut } = useAuth();
   const [name, setName] = useState(profile?.name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
@@ -56,6 +72,7 @@ export default function Profile() {
         ))}
       </section>
 
+      <LangSwitch />
       <AlertsCard />
       <Button variant="outline" size="lg" className="w-full" onClick={signOut}><LogOut size={18} />{T.common.signOut}</Button>
       {editing && <AddressForm key={editing === "new" ? "new" : editing.id} open onClose={() => setEditing(null)} initial={editing === "new" ? null : editing} onSaved={() => addrs.reload()} />}

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { detachThisDevice } from "./push";
+import { lang, savedLang, setLang } from "./strings";
 import type { Profile, Role } from "./types";
 
 interface Ctx {
@@ -49,8 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (p.error) throw p.error;
       }
       if (my !== seq.current) return;
-      setProfile((p.data as Profile) ?? null);
-      setRole((r.data?.role as Role) ?? "customer");
+      const prof = (p.data as Profile) ?? null, rl = (r.data?.role as Role) ?? "customer";
+      // first visit on this phone: use the language saved on the account (makers default to Malayalam)
+      if (!savedLang()) { const want = prof?.language ?? (rl === "maker" ? "ml" : "en"); if (want !== lang) { setLang(want); return; } setLang(want, false); }
+      setProfile(prof);
+      setRole(rl);
       setLoadError(null);
     } catch (e) {
       if (my !== seq.current) return;

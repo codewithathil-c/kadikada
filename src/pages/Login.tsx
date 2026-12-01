@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase, fetchAuthSettings } from "@/lib/supabase";
 import { friendlyAuthError } from "@/lib/authErrors";
@@ -98,7 +99,7 @@ export default function Login() {
 
         <form onSubmit={submit} className="space-y-3" noValidate={false}>
           <Field label={T.common.email}>
-            <Input type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           {mode !== "forgot" && (
             <Field label={T.auth.password} hint={mode === "signup" ? T.auth.passwordHint : undefined}>
@@ -139,6 +140,7 @@ export default function Login() {
           </>
         )}
       </Card>
+      <Link to="/" className="block text-center text-sm font-bold text-brand">← {T.auth.browseAsGuest}</Link>
       <p className="text-center text-xs text-muted">{T.auth.footer}</p>
       </div>
     </div>

@@ -10,7 +10,7 @@ interface Log { id: number; actor_id: string | null; actor_name: string | null; 
 const PAGE = 50;
 
 const iconFor = (a: string): [string, string] =>
-  a.startsWith("order_placed") ? ["🧾", "bg-amber-100"] : a === "order_accepted" ? ["✅", "bg-blue-100"] : a === "order_rejected" || a === "order_cancelled" ? ["✖️", "bg-red-100"]
+  a.startsWith("order_placed") ? ["🧾", "bg-amber-100"] : a === "order_accepted" || a === "order_confirmed" ? ["✅", "bg-blue-100"] : a === "order_rejected" || a === "order_cancelled" ? ["✖️", "bg-red-100"]
   : a === "order_assigned" ? ["🛵", "bg-indigo-100"] : a.startsWith("order_") ? ["📦", "bg-orange-100"] : a === "cash_settled" ? ["💵", "bg-green-100"]
   : a.startsWith("item_prep") ? ["👩‍🍳", "bg-orange-100"] : a.startsWith("item_") ? ["🥘", "bg-yellow-100"] : a === "role_changed" ? ["👤", "bg-purple-100"]
   : a.startsWith("user_") ? ["🚫", "bg-red-100"] : a === "duty_changed" ? ["🟢", "bg-green-100"] : a.startsWith("settings") ? ["⚙️", "bg-slate-200"]

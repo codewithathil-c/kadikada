@@ -11,6 +11,8 @@ export interface NavItem { to: string; label: string; icon: LucideIcon; end?: bo
 
 export function BellLink({ className }: { className?: string }) {
   const { unread } = useNotifications();
+  const { session } = useAuth();
+  if (!session) return <Link to="/login" className={cn("flex h-10 items-center rounded-full px-3.5 text-sm font-bold text-brand hover:bg-black/5", className)}>{T.auth.tabLogin}</Link>;
   return (
     <Link to="/notifications" aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title} className={cn("relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5", className)}>
       <Bell size={22} />
@@ -31,13 +33,13 @@ export const Logo = ({ className }: { className?: string }) => (
 );
 
 export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: NavItem[]; variant?: "staff" | "customer"; hideHeaderOn?: string[] }) {
-  const { profile, signOut } = useAuth();
+  const { profile, session, signOut } = useAuth();
   const { pathname } = useLocation();
   const goBack = useNavigate();
   const mobileNav = nav.filter((n) => n.mobile !== false);
   const customer = variant === "customer";
   const hideHeader = hideHeaderOn.includes(pathname);
-  const showBack = /^\/(orders|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
+  const showBack = /^\/(orders|track|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
   return (
     <div className="min-h-dvh md:flex">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/[0.07] bg-white p-4 md:flex">
@@ -51,11 +53,11 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-3 border-t border-black/[0.07] pt-3">
+        {!session ? <Link to="/login" className="rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-bold text-white">{T.auth.tabLogin}</Link> : <div className="flex items-center gap-3 border-t border-black/[0.07] pt-3">
           <Avatar name={profile?.name} className="h-9 w-9 text-sm" />
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{profile?.name}</p>
             <button onClick={signOut} className="flex items-center gap-1 text-xs text-black/60 hover:text-black"><LogOut size={12} />{T.common.signOut}</button></div>
-        </div>
+        </div>}
       </aside>
 
       <div className={cn("min-w-0 flex-1 md:pb-10", customer ? "pb-[calc(7.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]")}>

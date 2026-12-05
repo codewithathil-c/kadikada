@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase, fetchAuthSettings } from "@/lib/supabase";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { cleanPhone, PHONE_RE } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, Field, Input, PasswordInput, Spinner } from "@/components/ui/kit";
@@ -9,6 +10,7 @@ import { T } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 
 type Mode = "login" | "signup" | "forgot";
+type Method = "phone" | "email";
 
 /** Errors the OAuth provider sends back in the URL (?error_description=…) */
 function readUrlError(): string | null {
@@ -19,7 +21,11 @@ function readUrlError(): string | null {
 }
 
 export default function Login() {
+  const [method, setMethod] = useState<Method>("email");
   const [mode, setMode] = useState<Mode>("login");
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -32,7 +38,38 @@ export default function Login() {
   useEffect(() => { fetchAuthSettings().then((s) => setGoogle(!!s?.google)); }, []);
 
   const go = (m: Mode) => { setMode(m); setError(null); setInfo(null); setResendTo(null); setPassword(""); setConfirm(""); };
+  const switchMethod = (m: Method) => { setMethod(m); setMode("login"); setOtpSent(false); setOtp(""); setError(null); setInfo(null); setResendTo(null); };
   const fail = (err: unknown, em: string) => { const f = friendlyAuthError(err); setError(f.msg); setResendTo(f.unconfirmed ? em : null); };
+
+  const submitPhone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null); setInfo(null);
+    if (!PHONE_RE.test(phone)) return;
+    setBusy("form");
+    try {
+      const fullPhone = `+91${phone}`;
+      if (!otpSent) {
+        const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone });
+        if (error) throw error;
+        setOtpSent(true);
+        setInfo(T.auth.otpSent(phone));
+      } else {
+        const { error } = await supabase.auth.verifyOtp({ phone: fullPhone, token: otp.trim(), type: "sms" });
+        if (error) throw error;
+      }
+    } catch (err) {
+      fail(err, "");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const resendOtp = async () => {
+    setBusy("resend"); setError(null);
+    const { error } = await supabase.auth.signInWithOtp({ phone: `+91${phone}` });
+    setBusy(null);
+    if (error) fail(error, ""); else setInfo(T.auth.otpResent);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,47 +121,103 @@ export default function Login() {
       </div>
 
       <Card className="space-y-4 p-5 shadow-float">
-        {mode !== "forgot" ? (
+        {mode !== "forgot" && (
           <div className="grid grid-cols-2 rounded-xl bg-black/5 p-1" role="tablist">
-            {(["login", "signup"] as const).map((m) => (
-              <button key={m} role="tab" aria-selected={mode === m} type="button" onClick={() => go(m)}
-                className={cn("rounded-lg py-2 text-sm font-semibold transition", mode === m ? "bg-white shadow text-brand" : "text-black/60")}>
-                {m === "login" ? T.auth.tabLogin : T.auth.tabSignup}
+            {(["phone", "email"] as const).map((m) => (
+              <button key={m} role="tab" aria-selected={method === m} type="button" onClick={() => switchMethod(m)}
+                className={cn("rounded-lg py-2 text-sm font-semibold transition", method === m ? "bg-white shadow text-brand" : "text-black/60")}>
+                {m === "phone" ? T.auth.phoneTab : T.auth.emailTab}
               </button>
             ))}
           </div>
-        ) : (
-          <div><h2 className="text-xl font-bold">{T.auth.forgotTitle}</h2><p className="text-sm text-black/60">{T.auth.forgotHint}</p></div>
         )}
 
-        <form onSubmit={submit} className="space-y-3" noValidate={false}>
-          <Field label={T.common.email}>
-            <Input type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          {mode !== "forgot" && (
-            <Field label={T.auth.password} hint={mode === "signup" ? T.auth.passwordHint : undefined}>
-              <PasswordInput required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+        {method === "phone" && mode !== "forgot" ? (
+          <form onSubmit={submitPhone} className="space-y-3">
+            <Field label={T.common.phone} hint={T.onboarding.phoneHint}>
+              <div className="flex gap-2">
+                <span className="flex items-center rounded-xl bg-black/5 px-3.5 font-semibold">+91</span>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  disabled={otpSent}
+                  value={phone}
+                  onChange={(e) => setPhone(cleanPhone(e.target.value))}
+                  placeholder="9876543210"
+                />
+              </div>
             </Field>
-          )}
-          {mode === "signup" && (
-            <Field label={T.auth.confirmPassword}>
-              <PasswordInput required minLength={6} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            </Field>
-          )}
+            {otpSent && (
+              <Field label={T.auth.otpLabel}>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  autoFocus
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="123456"
+                />
+              </Field>
+            )}
+            {error && <Alert tone="error">{error}</Alert>}
+            {info && <Alert tone="info">{info}</Alert>}
+            {otpSent && (
+              <div className="flex items-center justify-between text-sm">
+                <button type="button" className="text-brand underline disabled:opacity-50" disabled={busy === "resend"} onClick={resendOtp}>{T.auth.resendOtp}</button>
+                <button type="button" className="text-muted underline" onClick={() => { setOtpSent(false); setOtp(""); setError(null); setInfo(null); }}>{T.auth.changeNumber}</button>
+              </div>
+            )}
+            <Button className="h-12 w-full text-base" disabled={busy !== null || !PHONE_RE.test(phone) || (otpSent && otp.length < 6)}>
+              {loading && <Spinner className="text-white" />}
+              {otpSent ? T.auth.verifyOtp : T.auth.sendOtp}
+            </Button>
+          </form>
+        ) : (
+          <>
+            {mode !== "forgot" ? (
+              <div className="flex items-center justify-center gap-4 text-sm font-semibold">
+                {(["login", "signup"] as const).map((m) => (
+                  <button key={m} type="button" onClick={() => go(m)}
+                    className={cn("border-b-2 pb-1 transition", mode === m ? "border-brand text-brand" : "border-transparent text-black/50")}>
+                    {m === "login" ? T.auth.tabLogin : T.auth.tabSignup}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div><h2 className="text-xl font-bold">{T.auth.forgotTitle}</h2><p className="text-sm text-black/60">{T.auth.forgotHint}</p></div>
+            )}
 
-          {mode === "login" && <button type="button" className="text-sm text-brand underline" onClick={() => go("forgot")}>{T.auth.forgot}</button>}
+            <form onSubmit={submit} className="space-y-3" noValidate={false}>
+              <Field label={T.common.email}>
+                <Input type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </Field>
+              {mode !== "forgot" && (
+                <Field label={T.auth.password} hint={mode === "signup" ? T.auth.passwordHint : undefined}>
+                  <PasswordInput required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                </Field>
+              )}
+              {mode === "signup" && (
+                <Field label={T.auth.confirmPassword}>
+                  <PasswordInput required minLength={6} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                </Field>
+              )}
 
-          {error && <Alert tone="error">{error}</Alert>}
-          {info && <Alert tone="info">{info}</Alert>}
-          {resendTo && (
-            <button type="button" className="text-sm text-brand underline disabled:opacity-50" disabled={busy === "resend"} onClick={resend}>{T.auth.resend}</button>
-          )}
+              {mode === "login" && <button type="button" className="text-sm text-brand underline" onClick={() => go("forgot")}>{T.auth.forgot}</button>}
 
-          <Button className="h-12 w-full text-base" disabled={busy !== null}>
-            {loading && <Spinner className="text-white" />}
-            {mode === "login" ? T.auth.login : mode === "signup" ? T.auth.signup : T.auth.sendReset}
-          </Button>
-        </form>
+              {error && <Alert tone="error">{error}</Alert>}
+              {info && <Alert tone="info">{info}</Alert>}
+              {resendTo && (
+                <button type="button" className="text-sm text-brand underline disabled:opacity-50" disabled={busy === "resend"} onClick={resend}>{T.auth.resend}</button>
+              )}
+
+              <Button className="h-12 w-full text-base" disabled={busy !== null}>
+                {loading && <Spinner className="text-white" />}
+                {mode === "login" ? T.auth.login : mode === "signup" ? T.auth.signup : T.auth.sendReset}
+              </Button>
+            </form>
+          </>
+        )}
 
         {mode === "forgot" ? (
           <button className="w-full text-center text-sm text-brand underline" onClick={() => go("login")}>{T.auth.backToLogin}</button>

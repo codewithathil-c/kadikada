@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogOut, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, CheckCircle2, ChevronRight, Heart, LogOut, MapPin, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
@@ -38,14 +38,54 @@ function MyProfile() {
     unwrap(await supabase.from("addresses").select("*, delivery_areas(name, charge)").eq("user_id", session!.user.id).order("created_at")) as Address[], [session?.user.id]);
   const dirty = name.trim() !== (profile?.name ?? "") || phone !== (profile?.phone ?? "");
 
+  const authPhone = cleanPhone(session?.user.phone ?? "");
+  const phoneVerified = !!profile?.phone && authPhone === profile.phone;
+
   return (
-    <div className="space-y-6 pb-4">
-      <Card className="flex items-center gap-4 bg-gradient-to-br from-brand-50 to-white p-5">
-        <Avatar name={profile?.name} className="h-16 w-16 text-2xl" />
-        <div className="min-w-0"><h1 className="truncate text-xl font-extrabold">{profile?.name}</h1><p className="text-sm font-medium">{showPhone(profile?.phone)}</p><p className="truncate text-xs text-muted">{profile?.email}</p></div>
+    <div className="space-y-5 pb-4 md:mx-auto md:max-w-3xl">
+      <div className="-mx-4 -mt-4 rounded-b-[28px] bg-gradient-to-b from-brand to-[#ff5773] px-5 pb-6 pt-5 text-white shadow-card md:mx-0 md:mt-0 md:rounded-3xl md:bg-none md:bg-white md:p-5 md:text-ink">
+        <div className="flex flex-col items-center gap-2 text-center md:flex-row md:gap-4 md:text-left">
+          <Avatar name={profile?.name} className="h-16 w-16 bg-white/20 text-2xl text-white md:bg-brand md:text-white" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-extrabold">{profile?.name}</h1>
+            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+              <p className="text-sm font-medium opacity-90">{showPhone(profile?.phone)}</p>
+              {phoneVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold text-white md:bg-emerald-100 md:text-emerald-700">
+                  <CheckCircle2 size={12} />{T.onboarding.verified}
+                </span>
+              )}
+            </div>
+            {profile?.email && <p className="truncate text-xs opacity-75 md:text-muted">{profile.email}</p>}
+          </div>
+        </div>
+      </div>
+
+      {/* Clean account menu rows matching the mockup */}
+      <Card className="divide-y divide-black/[0.06] overflow-hidden">
+        <Link to="/orders" className="flex items-center gap-3 px-4 py-3.5 text-sm font-bold hover:bg-black/[0.02]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand"><ReceiptText size={18} /></span>
+          <span className="flex-1">{T.nav.orders}</span>
+          <ChevronRight size={18} className="text-muted" />
+        </Link>
+        <Link to="/favourites" className="flex items-center gap-3 px-4 py-3.5 text-sm font-bold hover:bg-black/[0.02]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand"><Heart size={18} /></span>
+          <span className="flex-1">{T.nav.saved}</span>
+          <ChevronRight size={18} className="text-muted" />
+        </Link>
+        <button type="button" onClick={() => document.getElementById("saved-addresses")?.scrollIntoView({ behavior: "smooth" })} className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-bold hover:bg-black/[0.02]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand"><MapPin size={18} /></span>
+          <span className="flex-1">{T.profile.addresses}</span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
+        <Link to="/notifications" className="flex items-center gap-3 px-4 py-3.5 text-sm font-bold hover:bg-black/[0.02]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand"><Bell size={18} /></span>
+          <span className="flex-1">{T.notif.title}</span>
+          <ChevronRight size={18} className="text-muted" />
+        </Link>
       </Card>
 
-      <section className="space-y-2.5">
+      <section id="saved-addresses" className="space-y-2.5">
         <h2 className="text-base font-extrabold">{T.profile.details}</h2>
         <Card className="space-y-3 p-4">
           <Field label={T.common.name}><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
@@ -55,7 +95,7 @@ function MyProfile() {
         </Card>
       </section>
 
-      <section className="space-y-2.5">
+      <section id="saved-addresses" className="space-y-2.5">
         <div className="flex items-center justify-between"><h2 className="text-base font-extrabold">{T.profile.addresses}</h2><Button size="sm" variant="soft" onClick={() => setEditing("new")}><Plus size={16} strokeWidth={3} />{T.common.add}</Button></div>
         {addrs.loading ? <Skeleton className="h-20" /> : !addrs.data?.length ? (
           <Card className="flex flex-col items-center gap-1 p-6 text-center"><span className="text-3xl">🏠</span><p className="font-bold">{T.profile.noAddresses}</p><p className="text-sm text-muted">{T.profile.noAddressesHint}</p></Card>

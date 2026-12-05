@@ -8,6 +8,12 @@ export const supabase = createClient(url ?? "http://localhost", key ?? "missing"
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
+/** Ephemeral client for admin-created accounts so the admin's own session stays signed in. */
+export const createTempSupabase = () =>
+  createClient(url ?? "http://localhost", key ?? "missing", {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "kadiveetta-temp-signup" },
+  });
+
 /** Throw a readable Error if a Supabase call failed, otherwise return its data. */
 export function unwrap<T>(r: { data: T | null; error: { message: string } | null }): T {
   if (r.error) throw new Error(r.error.message);

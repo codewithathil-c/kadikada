@@ -9,11 +9,11 @@ import { inr } from "@/lib/format";
 import { T } from "@/lib/strings";
 import type { Address } from "@/lib/types";
 
-export function AddressForm({ open, onClose, initial, onSaved }: { open: boolean; onClose: () => void; initial?: Address | null; onSaved: (id: string) => void }) {
+export function AddressForm({ open, onClose, initial, defaultPin, onSaved }: { open: boolean; onClose: () => void; initial?: Address | null; defaultPin?: LatLng | null; onSaved: (id: string) => void }) {
   const { session } = useAuth();
   const { areas } = useShop();
   const [f, setF] = useState({ label: initial?.label ?? "", house: initial?.house ?? "", street: initial?.street ?? "", landmark: initial?.landmark ?? "", area_id: initial?.area_id ?? "" });
-  const [pin, setPin] = useState<LatLng | null>(initial?.lat != null && initial?.lng != null ? [initial.lat, initial.lng] : null);
+  const [pin, setPin] = useState<LatLng | null>(initial?.lat != null && initial?.lng != null ? [initial.lat, initial.lng] : defaultPin ?? null);
   const { run, busy } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const active = areas.filter((a) => a.active || a.id === initial?.area_id);

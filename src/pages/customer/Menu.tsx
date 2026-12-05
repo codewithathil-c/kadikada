@@ -1,21 +1,23 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, MessageCircle, Plus, Timer } from "lucide-react";
+import { Clock, MessageCircle, Timer } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData, useTick } from "@/lib/data";
 import { useShop } from "@/lib/shop";
 import { useCart } from "@/lib/cart";
 import { useFavs } from "@/lib/favs";
-import { setSelectedAddress, useSelectedAddress } from "@/lib/address";
+import { setGuestLocation, setSelectedAddress, useGuestLocation, useSelectedAddress } from "@/lib/address";
 import { inr } from "@/lib/format";
 import { dayName, fmtLeft, nextDelivery, slotWindow, t12, waLink } from "@/lib/schedule";
 import { useAuth } from "@/lib/auth";
-import { Empty, ErrorBox, Input, Sheet, Skeleton } from "@/components/ui/kit";
+import { Empty, ErrorBox, Sheet, Skeleton } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { DishCard, DishSkeletons } from "@/components/DishCard";
 import { ItemSheet } from "@/components/ItemSheet";
 import { AddressForm } from "@/components/AddressForm";
-import { CategoryTiles, DeliverCard, HeroCarousel, HomeHeader, PopularCard, PromoCard, SectionHead, type Slide } from "@/components/home/parts";
+import { LocationSheet } from "@/components/LocationSheet";
+import type { LatLng } from "@/components/MapPin";
+import { CategoryTiles, FilterChips, HeroCarousel, HomeHeader, PopularCard, PromoCard, SectionHead, type Slide } from "@/components/home/parts";
 import { T, dishName } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { Address, FoodItem, Tag } from "@/lib/types";
@@ -33,7 +35,6 @@ export default function Menu() {
   const cart = useCart();
   const favs = useFavs();
   const [q, setQ] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [cat, setCat] = useState("all");
   const [diet, setDiet] = useState<"all" | Tag>("all");
   const [favsOnly, setFavsOnly] = useState(false);
@@ -41,6 +42,7 @@ export default function Menu() {
   const [sort, setSort] = useState<Sort>("rec");
   const [sheet, setSheet] = useState<null | "filters" | "address" | "popular">(null);
   const [addingAddr, setAddingAddr] = useState(false);
+  const [defaultPin, setDefaultPin] = useState<LatLng | null>(null);
   const [open, setOpen] = useState<FoodItem | null>(null);
 
   // qty on each dish = how many are still left for the next delivery day (food_items.qty is the maker's max per day)
@@ -57,8 +59,10 @@ export default function Menu() {
   const last = useData(async () => session ? (unwrap(await supabase.from("orders").select("order_no, order_items(item_id, name, qty)").eq("status", "delivered").order("created_at", { ascending: false }).limit(1)) as LastOrder[])[0] ?? null : null, [session?.user.id]);
 
   const selId = useSelectedAddress();
+  const guestLoc = useGuestLocation();
   const addr = addrs.data?.find((a) => a.id === selId) ?? addrs.data?.[0];
-  const addrLine = addr ? `${addr.label || addr.house}, ${addr.delivery_areas?.name ?? ""}`.replace(/, $/, "") : T.home.addAddress;
+  const locTitle = guestLoc?.title ?? (addr ? (addr.label || addr.delivery_areas?.name || addr.house) : undefined);
+  const addrLine = guestLoc?.subtitle ?? (addr ? [addr.house, addr.street, addr.delivery_areas?.name].filter(Boolean).join(", ") : T.home.addAddress);
   const canOrder = !!settings?.is_open && !!next;
   const dayLabels = { today: T.today.today, tomorrow: T.today.tomorrow };
 
@@ -105,10 +109,8 @@ export default function Menu() {
   const catName = tiles.find((t) => t.id === cat)?.name;
 
   return (
-    <div className="space-y-5 md:mx-auto md:max-w-3xl">
-      <HomeHeader />
-      <DeliverCard line={addrLine} onAddress={() => session ? setSheet("address") : nav("/cart")} searchOpen={searchOpen} onSearch={() => { setSearchOpen(!searchOpen); if (searchOpen) setQ(""); }} onFilters={() => setSheet("filters")} filtersActive={filtersActive} />
-      {searchOpen && <Input autoFocus type="search" enterKeyHint="search" placeholder={T.menu.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={T.menu.search} />}
+    <div className="space-y-5 md:mx-auto md:max-w-4xl">
+      <HomeHeader title={locTitle} line={addrLine} onAddress={() => setSheet("address")} q={q} onQ={setQ} />
 
       {settings && !settings.is_open ? (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
@@ -128,6 +130,15 @@ export default function Menu() {
       {loading ? <><Skeleton className="h-[13rem] rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty emoji="🥜" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
         <>
           {!query && slides.length > 0 && <HeroCarousel slides={slides} />}
+          <FilterChips
+            onFilters={() => setSheet("filters")}
+            filtersActive={filtersActive}
+            diet={diet}
+            onDiet={setDiet}
+            favsOnly={favsOnly}
+            onFavsOnly={() => setFavsOnly(!favsOnly)}
+            sortLabel={sort === "rec" ? T.home.filters : T.home.sort[sort]}
+          />
           <CategoryTiles tiles={tiles} active={cat} onPick={(id) => setCat(cat === id ? "all" : id)} />
 
           {browsing ? (
@@ -191,23 +202,20 @@ export default function Menu() {
         <div className="grid grid-cols-2 gap-3">{popular.items.map(card)}</div>
       </Sheet>
 
-      <Sheet open={sheet === "address"} onClose={() => setSheet(null)} title={T.home.address}>
-        <div className="space-y-2.5" role="radiogroup">
-          {addrs.data?.map((a) => {
-            const sel = a.id === addr?.id;
-            return (
-              <button key={a.id} role="radio" aria-checked={sel} onClick={() => { setSelectedAddress(a.id); setSheet(null); }}
-                className={cn("flex w-full items-start gap-3 rounded-2xl border-2 p-3.5 text-left", sel ? "border-brand bg-brand-50" : "border-black/[0.07] bg-white")}>
-                <span className={cn("mt-0.5 h-5 w-5 shrink-0 rounded-full border-2", sel ? "border-brand bg-brand ring-4 ring-brand/15" : "border-black/25")} />
-                <span className="min-w-0 flex-1"><span className="block font-bold">{a.label || a.house}</span><span className="block text-sm text-muted">{[a.house, a.street, a.landmark].filter(Boolean).join(", ")}</span></span>
-                <span className="shrink-0 text-sm font-bold">{inr(a.delivery_areas?.charge)}</span>
-              </button>
-            );
-          })}
-          <Button variant="outline" className="w-full border-dashed" onClick={() => { setSheet(null); setAddingAddr(true); }}><Plus size={16} />{T.addr.add}</Button>
-        </div>
-      </Sheet>
-      <AddressForm open={addingAddr} onClose={() => setAddingAddr(false)} onSaved={(id) => { addrs.reload(); setSelectedAddress(id); }} />
+      <LocationSheet
+        open={sheet === "address"}
+        onClose={() => setSheet(null)}
+        addresses={addrs.data ?? []}
+        selectedId={addr?.id}
+        onAddNew={(pin) => { setDefaultPin(pin ?? null); setAddingAddr(true); }}
+      />
+      <AddressForm
+        key={defaultPin ? `${defaultPin[0]},${defaultPin[1]}` : "new"}
+        open={addingAddr}
+        onClose={() => setAddingAddr(false)}
+        defaultPin={defaultPin}
+        onSaved={(id) => { addrs.reload(); setGuestLocation(null); setSelectedAddress(id); }}
+      />
     </div>
   );
 }

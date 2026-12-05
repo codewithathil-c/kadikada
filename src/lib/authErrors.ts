@@ -17,6 +17,8 @@ export function friendlyAuthError(err: unknown): FriendlyError {
   if (code === "validation_failed" && m.includes("email")) return { msg: E.badEmail };
   if (m.includes("failed to fetch") || m.includes("network") || m.includes("load failed")) return { msg: E.offline };
   if (m.includes("same password") || code === "same_password") return { msg: E.samePassword };
+  if (m.includes("phone") && (m.includes("disabled") || m.includes("unsupported") || m.includes("provider"))) return { msg: E.phoneDisabled };
+  if (code === "otp_expired" || (m.includes("otp") && (m.includes("invalid") || m.includes("expired")))) return { msg: E.badOtp };
   if (m.includes("expired") || m.includes("invalid") && m.includes("token")) return { msg: E.linkExpired };
   return { msg: E.generic };
 }

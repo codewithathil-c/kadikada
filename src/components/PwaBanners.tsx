@@ -13,7 +13,7 @@ const dismiss = (k: string) => { try { localStorage.setItem(k, String(Date.now()
 
 function Banner({ icon, title, text, action, onClose }: { icon: React.ReactNode; title: string; text: string; action?: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-xl border border-brand/30 bg-orange-50 p-3">
+    <div className="mb-4 flex items-start gap-3 rounded-xl border border-brand/30 bg-brand-50 p-3">
       <div className="mt-0.5 text-brand">{icon}</div>
       <div className="min-w-0 flex-1"><p className="font-semibold">{title}</p><p className="text-sm text-black/70">{text}</p>{action && <div className="mt-2">{action}</div>}</div>
       <button onClick={onClose} aria-label={T.pwa.dismiss} className="rounded-full p-1 text-black/60 hover:bg-black/5"><X size={18} /></button>
@@ -38,7 +38,7 @@ export function PwaBanners() {
         onClose={() => { dismiss("kadiveetta.installDismissed"); force((n) => n + 1); }} />
     );
   }
-  if (state === "off" && Notification.permission === "default" && !dismissed("kadiveetta.alertsDismissed", 3)) {
+  if (state === "off" && typeof Notification !== "undefined" && Notification.permission === "default" && !dismissed("kadiveetta.alertsDismissed", 3)) {
     return (
       <Banner icon={<BellRing size={22} />} title={T.push.bannerTitle} text={T.push.bannerText}
         action={<Button size="sm" disabled={busy} onClick={async () => { await run(enablePush, T.push.on); refresh(); }}>{T.push.turnOn}</Button>}

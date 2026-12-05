@@ -60,7 +60,7 @@ export default function DeliveryRun() {
 
   const toDeliver = orders.filter((o) => OUT.includes(o.status));
   const finished = orders.filter((o) => o.status === "delivered" || o.status === "not_delivered");
-  const notYet = orders.filter((o) => ["confirmed", "cooking", "ready"].includes(o.status));
+  const notYet = orders.filter((o) => ["placed", "confirmed", "cooking", "ready"].includes(o.status));
   const canStart = orders.some((o) => o.status === "picked_up");
   const cash = orders.reduce((s, o) => s + (o.status === "delivered" && !o.cash_settled ? Number(o.cash_collected ?? 0) : 0), 0);
   const upi = orders.reduce((s, o) => s + (o.status === "delivered" ? Number(o.upi_collected ?? 0) : 0), 0);

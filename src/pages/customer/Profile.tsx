@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Bell, CheckCircle2, ChevronRight, Heart, LogOut, MapPin, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
+import { Bell, CheckCircle2, ChevronRight, Download, Heart, LogOut, MapPin, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
+import { isIOS, isStandalone } from "@/lib/push";
+import { useInstall } from "@/lib/pwa";
 import { cleanPhone, inr, PHONE_RE, showPhone } from "@/lib/format";
 import { Avatar, Field, Input, Skeleton, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
@@ -22,10 +24,40 @@ export default function Profile() {
         <span className="text-4xl">👋</span><h1 className="text-xl font-extrabold">{T.auth.headline}</h1><p className="text-sm text-muted">{T.checkout.guestNote}</p>
         <Link to="/login" className="mt-2 w-full"><Button size="lg" className="w-full">{T.auth.tabLogin} / {T.auth.tabSignup}</Button></Link>
       </Card>
+      <InstallCard />
       <LangSwitch />
     </div>
   );
   return <MyProfile />;
+}
+
+function InstallCard() {
+  const { canInstall, install } = useInstall();
+  const [hint, setHint] = useState(false);
+  if (isStandalone()) return null;
+  return (
+    <Card className="p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><Download size={19} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold">{T.pwa.installTitle}</p>
+          <p className="text-xs text-muted">{canInstall ? T.pwa.installText : isIOS() ? T.pwa.iosInstallText : "Open in Chrome/Edge or Safari to install"}</p>
+        </div>
+        {canInstall ? (
+          <Button size="sm" onClick={install}>{T.pwa.installButton}</Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setHint(!hint)}>How?</Button>
+        )}
+      </div>
+      {hint && !canInstall && (
+        <p className="mt-2.5 rounded-xl bg-black/[0.04] p-2.5 text-xs text-muted">
+          {isIOS()
+            ? T.pwa.iosInstallText
+            : "In Chrome/Edge: click the Install icon in the address bar (or ⋮ menu → Cast, save, and share → Install kadiveetta). If it says Uninstall, the app is already installed!"}
+        </p>
+      )}
+    </Card>
+  );
 }
 
 function MyProfile() {
@@ -112,6 +144,7 @@ function MyProfile() {
         ))}
       </section>
 
+      <InstallCard />
       <LangSwitch />
       <AlertsCard />
       <Button variant="outline" size="lg" className="w-full" onClick={signOut}><LogOut size={18} />{T.common.signOut}</Button>

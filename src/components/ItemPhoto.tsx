@@ -5,13 +5,19 @@ import { T } from "@/lib/strings";
 
 const emoji: Record<Tag, string> = { veg: "🥔", egg: "🥚", non_veg: "🍗" };
 const tint: Record<Tag, string> = { veg: "from-amber-100 to-orange-200", egg: "from-yellow-100 to-amber-200", non_veg: "from-orange-100 to-red-200" };
+const fallbackPhoto: Record<Tag, string> = {
+  veg: "/food-photos/thali.jpg",
+  egg: "/food-photos/meal-2.jpg",
+  non_veg: "/food-photos/meal-1.jpg",
+};
 
 export function ItemPhoto({ url, tag, className }: { url: string | null; tag: Tag; className?: string }) {
+  const src = url || fallbackPhoto[tag];
   const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [url]);
-  // a missing/broken picture falls back to the tinted emoji tile instead of a broken-image icon
-  return url && !bad
-    ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className={cn("object-cover", className)} />
+  useEffect(() => setBad(false), [src]);
+  // a missing/broken picture falls back to our food photos, or tinted emoji if loading fails
+  return !bad
+    ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className={cn("object-cover", className)} />
     : <div aria-hidden className={cn("flex items-center justify-center bg-gradient-to-br text-4xl", tint[tag], className)}>{emoji[tag]}</div>;
 }
 

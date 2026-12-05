@@ -93,11 +93,11 @@ export default function Menu() {
   const slides: Slide[] = [];
   const p0 = popular.items[0] ?? data?.[0];
   if (settings && p0) slides.push({ key: "brand", chip: !settings.is_open ? settings.closed_message : next ? `${dayName(next.date, dayLabels)} · ${slotWindow(next.slot)}` : T.home.heroOpenBadge,
-    lines: T.home.heroLines, sub: T.home.heroSub, cta: canOrder ? T.home.heroOrder : T.home.heroBrowse, onCta: goMenu, photo: { url: p0.photo_url, tag: p0.tag } });
+    lines: T.home.heroLines, sub: T.home.heroSub, cta: canOrder ? T.home.heroOrder : T.home.heroBrowse, onCta: goMenu, photo: { url: p0.photo_url || "/food-photos/thali.jpg", tag: p0.tag } });
   const f1 = popular.items[1];
-  if (f1) slides.push({ key: "dish", chip: popular.real ? T.home.popular : T.home.heroDishKicker, lines: [f1.name.toUpperCase()], sub: f1.qty <= 5 ? T.home.heroLeft(f1.qty) : f1.description ?? T.menu.perUnit(T.unit[f1.unit]), cta: T.home.heroAdd, onCta: () => setOpen(f1), photo: { url: f1.photo_url, tag: f1.tag } });
+  if (f1) slides.push({ key: "dish", chip: popular.real ? T.home.popular : T.home.heroDishKicker, lines: [f1.name.toUpperCase()], sub: f1.qty <= 5 ? T.home.heroLeft(f1.qty) : f1.description ?? T.menu.perUnit(T.unit[f1.unit]), cta: T.home.heroAdd, onCta: () => setOpen(f1), photo: { url: f1.photo_url || "/food-photos/meal-1.jpg", tag: f1.tag } });
   const f2 = popular.items[2];
-  if (f2 && Number.isFinite(minCharge)) slides.push({ key: "delivery", chip: T.home.heroCod, lines: T.home.heroDeliveryLines, sub: T.home.heroDeliverySub(inr(minCharge)), cta: T.home.heroBrowse, onCta: goMenu, photo: { url: f2.photo_url, tag: f2.tag } });
+  if (f2 && Number.isFinite(minCharge)) slides.push({ key: "delivery", chip: T.home.heroCod, lines: T.home.heroDeliveryLines, sub: T.home.heroDeliverySub(inr(minCharge)), cta: T.home.heroBrowse, onCta: goMenu, photo: { url: f2.photo_url || "/food-photos/meal-2.jpg", tag: f2.tag } });
 
   const clear = () => { setQ(""); setCat("all"); setDiet("all"); setFavsOnly(false); setCap(0); setSort("rec"); };
   const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />;

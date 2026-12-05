@@ -158,7 +158,7 @@ export function CategoryTiles({ tiles, active, onPick }: { tiles: { id: string; 
         return (
           <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onPick(t.id)} className="flex w-[66px] shrink-0 flex-col items-center gap-1.5">
             <span className={cn("block h-[60px] w-[60px] overflow-hidden rounded-full bg-white shadow-card transition", on ? "ring-3 ring-brand ring-offset-2 ring-offset-white" : "ring-4 ring-white")}>
-              {t.item ? <ItemPhoto url={t.item.photo_url} tag={t.item.tag} className="h-full w-full" /> : <span className="flex h-full w-full items-center justify-center text-2xl">🍽️</span>}
+              {t.item ? <ItemPhoto url={t.item.photo_url} tag={t.item.tag} className="h-full w-full" /> : <img src="/food-photos/dumplings.jpg" alt="" className="h-full w-full object-cover" />}
             </span>
             <span className={cn("line-clamp-2 text-center text-[11.5px] font-bold leading-tight", on ? "text-brand" : "text-ink")}>{t.name}</span>
           </button>

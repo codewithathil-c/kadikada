@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, MapPin, Plus, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { ChevronDown, MapPin, Plus, Search, ShoppingCart, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BellLink } from "@/components/Layout";
+import { useCart } from "@/lib/cart";
 import { ItemPhoto, TagDot } from "@/components/ItemPhoto";
 import { QtyStepper } from "@/components/QtyStepper";
 import { inr } from "@/lib/format";
@@ -9,20 +10,21 @@ import { T } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { FoodItem, Tag } from "@/lib/types";
 
-/** Coral-red mobile header + clean desktop top bar with location selector, search, bell & profile. */
+/** Vermilion red-orange mobile header with Deliver to, Cart + Bell, search bar, and overlapping curve for categories. */
 export function HomeHeader({
   title, line, onAddress, q, onQ,
 }: {
   title?: string; line: string; onAddress: () => void; q: string; onQ: (v: string) => void;
 }) {
+  const { count } = useCart();
   return (
-    <div className="-mx-4 -mt-4 space-y-3 rounded-b-[28px] bg-gradient-to-b from-brand to-brand-bright px-4 pb-5 pt-4 text-white shadow-card md:mx-0 md:mt-0 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 md:rounded-none md:bg-none md:p-0 md:text-ink md:shadow-none">
+    <div className="-mx-4 -mt-4 space-y-3.5 bg-brand px-4 pb-11 pt-4 text-white md:mx-0 md:mt-0 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 md:bg-transparent md:p-0 md:text-ink">
       <div className="flex items-center justify-between gap-2 md:min-w-0">
         <button type="button" onClick={onAddress} aria-label={T.home.chooseAddress}
           className="flex min-w-0 items-center gap-2 text-left text-white md:text-ink">
           <MapPin size={19} className="shrink-0 text-white md:text-brand" />
           <span className="min-w-0">
-            <span className="block text-[11px] font-medium text-white/80 md:hidden">{T.home.deliverTo}</span>
+            <span className="block text-[11px] font-medium text-white/85 md:hidden">{T.home.deliverTo}</span>
             <span className="flex items-center gap-1 text-sm font-extrabold">
               <span className="max-w-[12rem] truncate md:max-w-[14rem]">{title || line || T.home.deliverTo}</span>
               <ChevronDown size={15} className="shrink-0 opacity-80" />
@@ -30,9 +32,12 @@ export function HomeHeader({
           </span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-2 md:hidden">
-          <BellLink className="bg-white/20 text-white hover:bg-white/30" />
-          <Link to="/profile" aria-label={T.nav.profile} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30"><UserRound size={20} /></Link>
+        <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+          <Link to="/cart" aria-label={T.nav.cart} className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">
+            <ShoppingCart size={20} />
+            {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-extrabold text-brand shadow">{count}</span>}
+          </Link>
+          <BellLink className="bg-white/15 text-white hover:bg-white/25" />
         </div>
       </div>
 
@@ -144,16 +149,16 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
   );
 }
 
-// ---------- category tiles ----------
+// ---------- category tiles (overlapping the bottom edge of the red header on mobile) ----------
 export function CategoryTiles({ tiles, active, onPick }: { tiles: { id: string; name: string; item?: FoodItem }[]; active: string; onPick: (id: string) => void }) {
   return (
-    <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Categories">
+    <div className="no-scrollbar relative z-10 -mx-4 -mt-10 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 md:mx-0 md:mt-0 md:px-0" role="tablist" aria-label="Categories">
       {tiles.map((t) => {
         const on = active === t.id;
         return (
-          <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onPick(t.id)} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-            <span className={cn("block h-[62px] w-[62px] overflow-hidden rounded-full bg-white shadow-card transition", on ? "ring-2 ring-brand ring-offset-2 ring-offset-cream" : "ring-1 ring-black/[0.06]")}>
-              {t.item ? <ItemPhoto url={t.item.photo_url} tag={t.item.tag} className="h-full w-full" /> : <span className="flex h-full w-full items-center justify-center text-3xl">🍽️</span>}
+          <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onPick(t.id)} className="flex w-[66px] shrink-0 flex-col items-center gap-1.5">
+            <span className={cn("block h-[60px] w-[60px] overflow-hidden rounded-full bg-white shadow-card transition", on ? "ring-3 ring-brand ring-offset-2 ring-offset-white" : "ring-4 ring-white")}>
+              {t.item ? <ItemPhoto url={t.item.photo_url} tag={t.item.tag} className="h-full w-full" /> : <span className="flex h-full w-full items-center justify-center text-2xl">🍽️</span>}
             </span>
             <span className={cn("line-clamp-2 text-center text-[11.5px] font-bold leading-tight", on ? "text-brand" : "text-ink")}>{t.name}</span>
           </button>

@@ -129,6 +129,7 @@ export default function Menu() {
 
       {loading ? <><Skeleton className="h-[13rem] rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty emoji="🥜" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
         <>
+          <CategoryTiles tiles={tiles} active={cat} onPick={(id) => setCat(cat === id ? "all" : id)} />
           {!query && slides.length > 0 && <HeroCarousel slides={slides} />}
           <FilterChips
             onFilters={() => setSheet("filters")}
@@ -139,7 +140,6 @@ export default function Menu() {
             onFavsOnly={() => setFavsOnly(!favsOnly)}
             sortLabel={sort === "rec" ? T.home.filters : T.home.sort[sort]}
           />
-          <CategoryTiles tiles={tiles} active={cat} onPick={(id) => setCat(cat === id ? "all" : id)} />
 
           {browsing ? (
             <section>

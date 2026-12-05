@@ -1,8 +1,11 @@
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { fmtDay, inr, istDate, showPhone } from "@/lib/format";
 import { Avatar, Badge, Empty, ErrorBox, PageHead, Skeleton, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
+import { AddStaffSheet } from "@/components/AddStaffSheet";
 import { Card } from "@/components/ui/card";
 import { T } from "@/lib/strings";
 import type { DayRow } from "@/pages/delivery/DeliverySummary";
@@ -10,6 +13,7 @@ import type { DayRow } from "@/pages/delivery/DeliverySummary";
 interface Boy { id: string; name: string | null; phone: string | null; on_duty: boolean }
 
 export default function AdminDelivery() {
+  const [adding, setAdding] = useState(false);
   const { run, busy } = useAction();
   const { data, loading, error, reload } = useData(async () => {
     const roles = unwrap(await supabase.from("user_roles").select("user_id").eq("role", "delivery")) as { user_id: string }[];
@@ -25,7 +29,9 @@ export default function AdminDelivery() {
   const settleAll = (boy: string, ds: string[]) => run(async () => { for (const d of ds) { const { error } = await supabase.rpc("admin_settle_cash", { p_boy: boy, p_day: d }); if (error) throw error; } await reload(); }, T.admin.settledOk);
   return (
     <div className="space-y-4">
-      <PageHead title={T.admin.deliveryBoys} />
+      <PageHead title={T.admin.deliveryBoys}>
+        <Button onClick={() => setAdding(true)}><Plus size={18} />Add delivery boy</Button>
+      </PageHead>
       {boys.length === 0 ? <Empty emoji="🛵" title={T.admin.noBoys} hint={T.admin.noBoysHint} /> : (
         <div className="grid gap-4 lg:grid-cols-2">
           {boys.map((b) => {
@@ -62,6 +68,14 @@ export default function AdminDelivery() {
           })}
         </div>
       )}
+      <AddStaffSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        onAdded={reload}
+        role="delivery"
+        title="Add delivery boy"
+        namePlaceholder="e.g. Arun Kumar"
+      />
     </div>
   );
 }

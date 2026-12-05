@@ -42,7 +42,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
   const showBack = /^\/(orders|track|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
   return (
     <div className="min-h-dvh md:flex">
-      <aside className={cn("sticky top-0 hidden h-dvh w-60 shrink-0 flex-col p-4 md:flex", customer ? "bg-gradient-to-b from-brand to-[#d92647] text-white shadow-float" : "border-r border-black/[0.07] bg-white")}>
+      <aside className={cn("sticky top-0 hidden h-dvh w-60 shrink-0 flex-col p-4 md:flex", customer ? "bg-gradient-to-b from-brand to-brand-hover text-white shadow-float" : "border-r border-black/[0.07] bg-white")}>
         <Logo light={customer} className="mb-6 px-1" />
         <nav className="flex-1 space-y-1">
           {nav.filter((n) => n.desktop !== false).map((n) => (

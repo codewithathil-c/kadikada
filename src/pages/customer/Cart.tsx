@@ -264,16 +264,35 @@ function Success({ p, pay }: { p: Placed; pay: PayMethod }) {
   const full = `${location.origin}/track/${p.token}`;
   return (
     <div className="mx-auto max-w-md space-y-4 pb-8 text-center">
-      <div className="anim-pop mx-auto mt-4 flex h-20 w-20 items-center justify-center rounded-full bg-leaf-50 text-leaf"><CheckCircle2 size={48} /></div>
-      <div><h1 className="text-2xl font-extrabold">{T.checkout.successTitle}</h1><p className="mt-1 text-lg font-bold">{T.orders.number(p.order_no)} · {inr(p.total)}</p>
-        <p className="text-muted">{T.orders.slot}: <b className="text-ink">{p.when}</b></p></div>
+      <div className="rounded-3xl bg-gradient-to-b from-brand to-brand-hover p-7 text-white shadow-float">
+        <div className="anim-pop mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white text-leaf shadow-sm">
+          <CheckCircle2 size={52} strokeWidth={2.5} />
+        </div>
+        <h1 className="mt-5 text-2xl font-extrabold">{T.checkout.successTitle}</h1>
+        <p className="mt-1 text-base font-bold text-white/95">{T.orders.number(p.order_no)} · {inr(p.total)}</p>
+        <p className="mt-1 text-sm text-white/80">{T.orders.slot}: <b className="text-white">{p.when}</b></p>
+
+        <div className="mt-6 space-y-2.5">
+          {settings?.whatsapp && (
+            <a className="block" target="_blank" rel="noreferrer" href={waLink(settings.whatsapp, `${T.checkout.waText(p.order_no, inr(p.total), p.when)}\n${full}`)}>
+              <Button size="lg" variant="outline" className="w-full border-white/50 bg-transparent text-white hover:bg-white/10">
+                <MessageCircle size={18} />{T.checkout.sendWa}
+              </Button>
+            </a>
+          )}
+          <Link to={link} className="block">
+            <Button size="lg" variant="outline" className="w-full border-white/50 bg-transparent text-white hover:bg-white/10">
+              {T.checkout.track}
+            </Button>
+          </Link>
+          <Link to="/" className="block">
+            <Button size="lg" className="w-full bg-white text-ink hover:bg-white/90">
+              {T.cart.browse}
+            </Button>
+          </Link>
+        </div>
+      </div>
       {pay === "upi_now" && settings?.upi_id && (<><UpiPay upiId={settings.upi_id} name={settings.upi_name} amount={Number(p.total)} note={`kadiveetta order ${p.order_no}`} /><p className="text-xs text-muted">{T.checkout.payLater}</p></>)}
-      <Link to={link} className="block"><Button size="lg" className="w-full">{T.checkout.track}</Button></Link>
-      {settings?.whatsapp && (
-        <a className="block" target="_blank" rel="noreferrer" href={waLink(settings.whatsapp, `${T.checkout.waText(p.order_no, inr(p.total), p.when)}\n${full}`)}>
-          <Button size="lg" variant="outline" className="w-full"><MessageCircle size={18} />{T.checkout.sendWa}</Button>
-        </a>
-      )}
       {!session && <p className="text-xs text-muted">{T.orders.saveLink}</p>}
     </div>
   );

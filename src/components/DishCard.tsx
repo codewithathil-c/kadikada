@@ -2,7 +2,6 @@ import { Plus } from "lucide-react";
 import { inr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/strings";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ItemPhoto, TagDot } from "@/components/ItemPhoto";
 import { QtyStepper } from "@/components/QtyStepper";
@@ -45,9 +44,14 @@ export function DishCard({ item, inCart, canOrder, onOpen, onSet, featured }: { 
           {sold || !canOrder ? null : inCart > 0 ? (
             <QtyStepper size="sm" qty={inCart} max={item.qty} onChange={onSet} />
           ) : (
-            <Button variant="outline" size="sm" onClick={() => { navigator.vibrate?.(8); onSet(1); }} className="min-w-[4.5rem] border-brand font-bold text-brand hover:bg-brand-50">
-              <Plus size={15} strokeWidth={3} />{T.menu.add}
-            </Button>
+            <button
+              type="button"
+              aria-label={`${T.menu.add} ${item.name}`}
+              onClick={() => { navigator.vibrate?.(8); onSet(1); }}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-white shadow-sm transition hover:bg-brand-hover active:scale-90"
+            >
+              <Plus size={18} strokeWidth={3} />
+            </button>
           )}
         </div>
       </div>

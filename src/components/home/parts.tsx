@@ -16,15 +16,18 @@ export function HomeHeader({
   title?: string; line: string; onAddress: () => void; q: string; onQ: (v: string) => void;
 }) {
   return (
-    <div className="-mx-4 -mt-4 space-y-3 rounded-b-[28px] bg-gradient-to-b from-brand to-[#ff5773] px-4 pb-5 pt-4 text-white shadow-card md:mx-0 md:mt-0 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 md:rounded-none md:bg-none md:p-0 md:text-ink md:shadow-none">
+    <div className="-mx-4 -mt-4 space-y-3 rounded-b-[28px] bg-gradient-to-b from-brand to-brand-bright px-4 pb-5 pt-4 text-white shadow-card md:mx-0 md:mt-0 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 md:rounded-none md:bg-none md:p-0 md:text-ink md:shadow-none">
       <div className="flex items-center justify-between gap-2 md:min-w-0">
         <button type="button" onClick={onAddress} aria-label={T.home.chooseAddress}
-          className="flex min-w-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-left text-ink shadow-sm md:bg-transparent md:p-0 md:shadow-none">
-          <MapPin size={17} className="shrink-0 text-brand" />
-          <span className="max-w-[11rem] truncate text-sm font-extrabold md:max-w-[14rem]">
-            {title || line || T.home.deliverTo}
+          className="flex min-w-0 items-center gap-2 text-left text-white md:text-ink">
+          <MapPin size={19} className="shrink-0 text-white md:text-brand" />
+          <span className="min-w-0">
+            <span className="block text-[11px] font-medium text-white/80 md:hidden">{T.home.deliverTo}</span>
+            <span className="flex items-center gap-1 text-sm font-extrabold">
+              <span className="max-w-[12rem] truncate md:max-w-[14rem]">{title || line || T.home.deliverTo}</span>
+              <ChevronDown size={15} className="shrink-0 opacity-80" />
+            </span>
           </span>
-          <ChevronDown size={15} className="shrink-0 text-muted" />
         </button>
 
         <div className="flex shrink-0 items-center gap-2 md:hidden">
@@ -123,7 +126,7 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
         onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         onPointerDown={() => { paused.current = true; setTimeout(() => { paused.current = false; }, 9000); }}>
         {slides.map((s) => (
-          <div key={s.key} className="relative h-[13rem] min-w-full snap-center overflow-hidden bg-gradient-to-br from-[#d92647] via-[#f2385a] to-[#ff637d] p-5 text-white">
+          <div key={s.key} className="relative h-[13rem] min-w-full snap-center overflow-hidden bg-gradient-to-br from-[#cc3419] via-[#e84225] to-[#ff6242] p-5 text-white">
             <div className="relative z-10 max-w-[56%]">
               <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">{s.chip}</span>
               <h2 className="mt-2 text-[27px] font-black uppercase leading-[0.98] tracking-tight">{s.lines.map((l) => <span key={l} className="block">{l}</span>)}</h2>
@@ -149,7 +152,7 @@ export function CategoryTiles({ tiles, active, onPick }: { tiles: { id: string; 
         const on = active === t.id;
         return (
           <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onPick(t.id)} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-            <span className={cn("block h-[62px] w-[62px] overflow-hidden rounded-2xl bg-white shadow-card transition", on ? "ring-2 ring-brand ring-offset-2 ring-offset-cream" : "ring-1 ring-black/[0.06]")}>
+            <span className={cn("block h-[62px] w-[62px] overflow-hidden rounded-full bg-white shadow-card transition", on ? "ring-2 ring-brand ring-offset-2 ring-offset-cream" : "ring-1 ring-black/[0.06]")}>
               {t.item ? <ItemPhoto url={t.item.photo_url} tag={t.item.tag} className="h-full w-full" /> : <span className="flex h-full w-full items-center justify-center text-3xl">🍽️</span>}
             </span>
             <span className={cn("line-clamp-2 text-center text-[11.5px] font-bold leading-tight", on ? "text-brand" : "text-ink")}>{t.name}</span>

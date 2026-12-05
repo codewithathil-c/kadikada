@@ -75,23 +75,27 @@ function MyProfile() {
 
   return (
     <div className="space-y-5 pb-4 md:mx-auto md:max-w-3xl">
-      <div className="-mx-4 -mt-4 rounded-b-[28px] bg-gradient-to-b from-brand to-[#ff5773] px-5 pb-6 pt-5 text-white shadow-card md:mx-0 md:mt-0 md:rounded-3xl md:bg-none md:bg-white md:p-5 md:text-ink">
-        <div className="flex flex-col items-center gap-2 text-center md:flex-row md:gap-4 md:text-left">
-          <Avatar name={profile?.name} className="h-16 w-16 bg-white/20 text-2xl text-white md:bg-brand md:text-white" />
+      <Card className="p-5">
+        <div className="flex items-center gap-4">
+          <Avatar name={profile?.name} className="h-14 w-14 bg-brand text-xl text-white" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-extrabold">{profile?.name}</h1>
-            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
-              <p className="text-sm font-medium opacity-90">{showPhone(profile?.phone)}</p>
+            <h1 className="truncate text-lg font-extrabold">{profile?.name}</h1>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <p className="text-sm font-medium text-muted">{showPhone(profile?.phone)}</p>
               {phoneVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold text-white md:bg-emerald-100 md:text-emerald-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                   <CheckCircle2 size={12} />{T.onboarding.verified}
                 </span>
               )}
             </div>
-            {profile?.email && <p className="truncate text-xs opacity-75 md:text-muted">{profile.email}</p>}
+            {profile?.email && <p className="truncate text-xs text-muted">{profile.email}</p>}
           </div>
+          <button type="button" onClick={() => document.getElementById("profile-details")?.scrollIntoView({ behavior: "smooth" })} aria-label={T.common.edit}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/[0.08] text-muted hover:bg-black/5">
+            <Pencil size={16} />
+          </button>
         </div>
-      </div>
+      </Card>
 
       {/* Clean account menu rows matching the mockup */}
       <Card className="divide-y divide-black/[0.06] overflow-hidden">
@@ -117,7 +121,7 @@ function MyProfile() {
         </Link>
       </Card>
 
-      <section id="saved-addresses" className="space-y-2.5">
+      <section id="profile-details" className="space-y-2.5">
         <h2 className="text-base font-extrabold">{T.profile.details}</h2>
         <Card className="space-y-3 p-4">
           <Field label={T.common.name}><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>

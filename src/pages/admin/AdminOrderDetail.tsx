@@ -13,7 +13,7 @@ import { ReasonSheet } from "@/components/ReasonSheet";
 import { T } from "@/lib/strings";
 import type { Order, OrderEvent, OrderItem } from "@/lib/types";
 
-interface Boy { id: string; name: string; active: number }
+interface Boy { id: string; name: string; active: number; on_duty: boolean }
 type OI = OrderItem & { maker?: { name: string } | null };
 type Detail = Omit<Order, "order_items"> & { order_items: OI[]; boy: { name: string; phone: string } | null };
 
@@ -30,8 +30,11 @@ export default function AdminOrderDetail() {
     const roles = unwrap(await supabase.from("user_roles").select("user_id").eq("role", "delivery")) as { user_id: string }[];
     const ids = roles.map((r) => r.user_id);
     const profs = ids.length ? (unwrap(await supabase.from("profiles").select("id,name,on_duty,blocked").in("id", ids)) as { id: string; name: string; on_duty: boolean; blocked: boolean }[]) : [];
-    const act = ids.length ? (unwrap(await supabase.from("orders").select("delivery_boy_id").in("status", ["confirmed", "cooking", "ready", "picked_up", "out_for_delivery"]).in("delivery_boy_id", ids)) as { delivery_boy_id: string }[]) : [];
-    const boys: Boy[] = profs.filter((p) => (p.on_duty || p.id === o.delivery_boy_id) && !p.blocked).map((p) => ({ id: p.id, name: p.name, active: act.filter((a) => a.delivery_boy_id === p.id).length }));
+    const act = ids.length ? (unwrap(await supabase.from("orders").select("delivery_boy_id").in("status", ["placed", "confirmed", "cooking", "ready", "picked_up", "out_for_delivery"]).in("delivery_boy_id", ids)) as { delivery_boy_id: string }[]) : [];
+    const boys: Boy[] = profs
+      .filter((p) => !p.blocked)
+      .sort((a, b) => Number(b.on_duty) - Number(a.on_duty) || (a.name ?? "").localeCompare(b.name ?? ""))
+      .map((p) => ({ id: p.id, name: p.name, on_duty: p.on_duty, active: act.filter((a) => a.delivery_boy_id === p.id).length }));
     return { o, events, boys };
   }, [id], ["orders", "order_items", "order_events", "profiles"]);
 
@@ -141,7 +144,7 @@ export default function AdminOrderDetail() {
               {boys.map((b) => (
                 <button key={b.id} role="radio" aria-checked={boy === b.id} onClick={() => setBoy(b.id)}
                   className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${boy === b.id ? "border-brand bg-brand-50" : "border-black/[0.07] bg-white"}`}>
-                  <Avatar name={b.name} /><span className="min-w-0 flex-1"><span className="block font-bold">{b.name}</span><span className="block text-xs text-muted">{b.active} {T.admin.activeOrders}</span></span>
+                  <Avatar name={b.name} /><span className="min-w-0 flex-1"><span className="block font-bold">{b.name}</span><span className="block text-xs text-muted">{b.on_duty ? T.delivery.onDuty : T.delivery.offDuty} · {b.active} {T.admin.activeOrders}</span></span>
                   <span className={`h-5 w-5 rounded-full border-2 ${boy === b.id ? "border-brand bg-brand ring-4 ring-brand/15" : "border-black/25"}`} />
                 </button>
               ))}

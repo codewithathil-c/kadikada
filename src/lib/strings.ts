@@ -147,6 +147,8 @@ const en = {
     paid: "Paid ✓", reasons: ["Not at home", "Phone not reachable", "Wrong address", "Refused the order", "Other"], cashInHand: "Cash in hand", upiTotal: "UPI received",
     doneCount: (a: number, b: number) => `${a} of ${b} done`, offline: "You're offline: showing the last saved list.", call: "Call", map: "Map", allDone: "All done for today 🎉",
     pending: "Still to deliver", finished: "Done",
+    markPickedUp: "Mark picked up", outForDelivery: "Out for delivery", track: "Track",
+    updatePayment: "Update payment", paymentUpdated: "Payment updated", timeline: "Delivery tracking", settledBadge: "Settled",
   },
   delivery: {
     onHint: "You will get new orders", map: "Map", history: "Recent days", toHandOverTotal: "Cash to hand over", title: "My deliveries", onDuty: "On duty", offDuty: "Off duty", dutyHint: "Turn on to receive deliveries", emptyTitle: "No deliveries assigned", emptyHint: "Stay on duty — new orders will show up here.",

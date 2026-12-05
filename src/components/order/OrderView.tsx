@@ -28,11 +28,14 @@ export function OrderView({ data, onCancel }: { data: OrderData; onCancel: (reas
   const { settings, slots } = useShop();
   const [cancelling, setCancelling] = useState(false);
   const { order: o, items, events, boy } = data;
-  const [title, sub] = T.orders.hero[o.status];
+  const assigned = !!boy || !!o.delivery_boy_id;
+  const displayStatus: OrderStatus =
+    assigned && (o.status === "placed" || o.status === "confirmed" || o.status === "cooking") ? "ready" : o.status;
+  const [title, sub] = T.orders.hero[displayStatus];
   const reason = o.reject_reason ?? (o.status === "cancelled" ? o.cancel_reason : o.status === "not_delivered" ? o.not_delivered_reason : o.status === "refunded" ? o.refund_reason : null);
   const active = !["delivered", ...BAD].includes(o.status);
   const cut = slots.find((s) => s.id === o.slot_id || s.name === o.slot_name)?.cutoff_time ?? null;
-  const canCancel = o.status === "placed" && (o.delivery_date > ymdIST() || (o.delivery_date === ymdIST() && (!cut || Date.now() < todayAt(cut).getTime())));
+  const canCancel = o.status === "placed" && !assigned && (o.delivery_date > ymdIST() || (o.delivery_date === ymdIST() && (!cut || Date.now() < todayAt(cut).getTime())));
   const cookedEv = [...events].reverse().find((e) => e.status === "ready");
   const makers = [...new Set(items.map((i) => i.maker_name).filter(Boolean))].join(", ");
   const when = `${dayName(o.delivery_date, { today: T.today.today, tomorrow: T.today.tomorrow })}, ${slotWindow(o)}`;
@@ -40,14 +43,14 @@ export function OrderView({ data, onCancel }: { data: OrderData; onCancel: (reas
 
   return (
     <div className="space-y-4 pb-6">
-      <section className={cn("overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-white shadow-float", BG[o.status] ?? "from-brand to-[#8f340c]")}>
+      <section className={cn("overflow-hidden rounded-3xl bg-gradient-to-br p-5 text-white shadow-float", BG[o.status] ?? "from-brand to-[#b91c3b]")}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-white/80">{T.orders.number(o.order_no)}</p>
             <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight">{title}</h1>
             <p className="mt-1 text-sm text-white/85">{reason || sub}</p>
           </div>
-          <span aria-hidden className="text-5xl leading-none">{EMOJI[o.status]}</span>
+          <span aria-hidden className="text-5xl leading-none">{EMOJI[displayStatus]}</span>
         </div>
         {o.slot_start && (
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/15 px-4 py-2.5 backdrop-blur-sm">
@@ -55,7 +58,7 @@ export function OrderView({ data, onCancel }: { data: OrderData; onCancel: (reas
             <div><p className="text-xs font-medium text-white/80">{T.orders.slot}{o.slot_name ? ` · ${o.slot_name}` : ""}</p><p className="text-lg font-extrabold leading-tight">{when}</p></div>
           </div>
         )}
-        {!BAD.includes(o.status) && <div className="mt-5"><OrderProgress status={o.status} /></div>}
+        {!BAD.includes(o.status) && <div className="mt-5"><OrderProgress status={o.status} assigned={assigned} /></div>}
       </section>
 
       {(cookedEv || makers) && (

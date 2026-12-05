@@ -131,3 +131,31 @@ begin
   end loop;
   return n;
 end $$;
+
+-- Assigning a delivery partner confirms & marks the order ready for pickup (food is already made)
+create or replace function assign_delivery(p_order uuid, p_boy uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not has_role(auth.uid(), 'admin') then raise exception 'Admins only'; end if;
+  if not has_role(p_boy, 'delivery') then raise exception 'That user is not a delivery boy'; end if;
+  update orders
+  set delivery_boy_id = p_boy,
+      confirmed_at = coalesce(confirmed_at, now()),
+      status = case when status::text in ('placed', 'confirmed', 'cooking') then 'ready'::order_status else status end
+  where id = p_order and status::text in ('placed', 'confirmed', 'cooking', 'ready', 'picked_up', 'out_for_delivery', 'not_delivered');
+  if not found then raise exception 'This order is already finished'; end if;
+end $$;
+
+create or replace function admin_assign_run(p_date date, p_slot uuid, p_boy uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not has_role(auth.uid(), 'admin') then raise exception 'Admins only'; end if;
+  if not has_role(p_boy, 'delivery') then raise exception 'That user is not a delivery boy'; end if;
+  update orders
+  set delivery_boy_id = p_boy,
+      confirmed_at = coalesce(confirmed_at, now()),
+      status = case when status::text in ('placed', 'confirmed', 'cooking') then 'ready'::order_status else status end
+  where delivery_date = p_date and (p_slot is null or slot_id = p_slot) and status::text in ('placed', 'confirmed', 'cooking', 'ready');
+  get diagnostics n = row_count; return n;
+end $$;

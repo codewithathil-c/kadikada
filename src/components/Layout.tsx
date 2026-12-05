@@ -41,44 +41,56 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
   const hideHeader = hideHeaderOn.includes(pathname);
   const showBack = /^\/(orders|track|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
   return (
-    <div className="min-h-dvh md:flex">
-      <aside className={cn("sticky top-0 hidden h-dvh w-60 shrink-0 flex-col p-4 md:flex", customer ? "bg-gradient-to-b from-brand to-brand-hover text-white shadow-float" : "border-r border-black/[0.07] bg-white")}>
-        <Logo light={customer} className="mb-6 px-1" />
-        <nav className="flex-1 space-y-1">
-          {nav.filter((n) => n.desktop !== false).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition",
-                customer
-                  ? (isActive ? "bg-white/20 text-white shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white")
-                  : (isActive ? "bg-brand text-white shadow-sm" : "text-ink/80 hover:bg-black/5"),
-              )}>
-              <n.icon size={20} />{n.label}
-              {!!n.badge && <span className={cn("ml-auto rounded-full px-2 text-xs font-bold", customer ? "bg-white text-brand" : "bg-red-600 text-white")}>{n.badge}</span>}
-            </NavLink>
-          ))}
-        </nav>
-        {!session ? (
-          <Link to="/login" className={cn("rounded-xl px-3 py-2.5 text-center text-sm font-bold", customer ? "bg-white text-brand" : "bg-brand text-white")}>{T.auth.tabLogin}</Link>
-        ) : (
-          <div className={cn("flex items-center gap-3 border-t pt-3", customer ? "border-white/20" : "border-black/[0.07]")}>
-            <Avatar name={profile?.name} className={cn("h-9 w-9 text-sm", customer && "bg-white/20 text-white")} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{profile?.name}</p>
-              <button onClick={signOut} className={cn("flex items-center gap-1 text-xs", customer ? "text-white/80 hover:text-white" : "text-black/60 hover:text-black")}><LogOut size={12} />{T.common.signOut}</button>
+    <div className={cn("min-h-dvh", !customer && "md:flex")}>
+      {!customer && (
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-black/[0.07] bg-white p-4 md:flex">
+          <Logo className="mb-6 px-1" />
+          <nav className="flex-1 space-y-1">
+            {nav.filter((n) => n.desktop !== false).map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
+                cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition", isActive ? "bg-brand text-white shadow-sm" : "text-ink/80 hover:bg-black/5")}>
+                <n.icon size={20} />{n.label}
+                {!!n.badge && <span className="ml-auto rounded-full bg-red-600 px-2 text-xs text-white">{n.badge}</span>}
+              </NavLink>
+            ))}
+          </nav>
+          {!session ? (
+            <Link to="/login" className="rounded-xl bg-brand px-3 py-2.5 text-center text-sm font-bold text-white">{T.auth.tabLogin}</Link>
+          ) : (
+            <div className="flex items-center gap-3 border-t border-black/[0.07] pt-3">
+              <Avatar name={profile?.name} className="h-9 w-9 text-sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{profile?.name}</p>
+                <button onClick={signOut} className="flex items-center gap-1 text-xs text-black/60 hover:text-black"><LogOut size={12} />{T.common.signOut}</button>
+              </div>
             </div>
-          </div>
-        )}
-      </aside>
+          )}
+        </aside>
+      )}
 
-      <div className={cn("min-w-0 flex-1 md:pb-10", customer ? "pb-[calc(7.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]")}>
-        <header className={cn("sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.06] px-3 backdrop-blur-md md:px-6", "bg-cream/90", hideHeader && "hidden")}>
-          {showBack
-            ? <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5 md:hidden"><ChevronLeft size={22} />{T.common.back}</button>
-            : <Logo className="md:invisible" />}
-          <BellLink />
+      <div className={cn("min-w-0 flex-1 md:pb-12", customer ? "pb-24" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]")}>
+        <header className={cn("sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-md", hideHeader && "hidden")}>
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-8">
+            {showBack ? (
+              <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5"><ChevronLeft size={22} />{T.common.back}</button>
+            ) : (
+              <Link to="/"><Logo /></Link>
+            )}
+            {customer && (
+              <nav className="hidden items-center gap-8 md:flex" aria-label="Desktop">
+                {nav.filter((n) => n.desktop !== false).map((n) => (
+                  <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
+                    cn("relative pb-1 text-sm font-semibold transition", isActive ? "text-brand after:scale-x-100" : "text-ink/75 hover:text-ink after:scale-x-0", "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-brand after:transition-transform")}>
+                    {n.label}
+                    {!!n.badge && <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">{n.badge}</span>}
+                  </NavLink>
+                ))}
+              </nav>
+            )}
+            <BellLink />
+          </div>
         </header>
-        <main className="mx-auto max-w-5xl px-4 pb-4 pt-4 md:px-6">
+        <main className={cn("mx-auto px-4 pb-4 pt-4 md:px-8", customer ? "max-w-6xl" : "max-w-5xl")}>
           {profile?.blocked && <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
           <PwaBanners />
           <Outlet />
@@ -86,20 +98,22 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
       </div>
 
       {customer ? (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(28_25_23/0.05)] backdrop-blur-md md:hidden">
-          {mobileNav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className={({ isActive }) =>
-              cn("relative flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2 text-[11px] font-bold transition", isActive ? "text-brand" : "text-muted")}>
-              {({ isActive }) => (<>
-                <span className={cn("absolute top-0 h-[3px] w-8 rounded-b-full bg-brand transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
-                <span className="relative">
-                  <n.icon size={22} strokeWidth={isActive ? 2.4 : 1.9} />
-                  {!!n.badge && <span key={n.badge} className="anim-pop absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-white">{n.badge}</span>}
-                </span>
-                <span>{n.label}</span>
-              </>)}
-            </NavLink>
-          ))}
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 backdrop-blur md:hidden">
+          <div className="grid grid-cols-5 px-2 py-2">
+            {mobileNav.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className={({ isActive }) =>
+                cn("group relative flex flex-col items-center gap-0.5 py-1 text-xs font-medium transition-colors", isActive ? "text-brand" : "text-ink/75")}>
+                {({ isActive }) => (<>
+                  <span className="relative">
+                    <n.icon className={cn("h-6 w-6 transition-transform", isActive && "-translate-y-0.5")} strokeWidth={isActive ? 2.4 : 1.8} />
+                    {!!n.badge && <span key={n.badge} className="animate-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{n.badge}</span>}
+                  </span>
+                  {n.label}
+                  <span className={cn("absolute -bottom-1 h-0.5 w-12 rounded-full bg-brand transition-transform duration-300", isActive ? "scale-x-100" : "scale-x-0")} />
+                </>)}
+              </NavLink>
+            ))}
+          </div>
         </nav>
       ) : (
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.07] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(35_26_20/0.06)] backdrop-blur-md md:hidden">

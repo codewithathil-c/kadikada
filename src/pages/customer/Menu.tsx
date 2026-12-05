@@ -17,7 +17,7 @@ import { ItemSheet } from "@/components/ItemSheet";
 import { AddressForm } from "@/components/AddressForm";
 import { LocationSheet } from "@/components/LocationSheet";
 import type { LatLng } from "@/components/MapPin";
-import { CategoryTiles, FilterChips, HeroCarousel, HomeHeader, PopularCard, PromoCard, SectionHead, type Slide } from "@/components/home/parts";
+import { CategoryTiles, FilterChips, HomeHeader, OffersStrip, PopularFloatingCard, PromoCard, SectionHead } from "@/components/home/parts";
 import { T, dishName } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { Address, FoodItem, Tag } from "@/lib/types";
@@ -29,7 +29,7 @@ export default function Menu() {
   useTick(30000);
   const nav = useNavigate();
   const { settings, categories, slots } = useShop();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const next = nextDelivery(slots);
   const stockDay = next?.date ?? null;
   const cart = useCart();
@@ -89,15 +89,9 @@ export default function Menu() {
   const tiles = [{ id: "all", name: T.common.all }, ...sections.map((s) => ({ id: s.id, name: s.name, item: photoOf(s.id) }))];
 
   const goMenu = () => document.getElementById("all-snacks")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const minCharge = Math.min(...(addrs.data?.map((a) => a.delivery_areas?.charge ?? Infinity) ?? [Infinity]));
-  const slides: Slide[] = [];
   const p0 = popular.items[0] ?? data?.[0];
-  if (settings && p0) slides.push({ key: "brand", chip: !settings.is_open ? settings.closed_message : next ? `${dayName(next.date, dayLabels)} · ${slotWindow(next.slot)}` : T.home.heroOpenBadge,
-    lines: T.home.heroLines, sub: T.home.heroSub, cta: canOrder ? T.home.heroOrder : T.home.heroBrowse, onCta: goMenu, photo: { url: p0.photo_url || "/food-photos/thali.jpg", tag: p0.tag } });
-  const f1 = popular.items[1];
-  if (f1) slides.push({ key: "dish", chip: popular.real ? T.home.popular : T.home.heroDishKicker, lines: [f1.name.toUpperCase()], sub: f1.qty <= 5 ? T.home.heroLeft(f1.qty) : f1.description ?? T.menu.perUnit(T.unit[f1.unit]), cta: T.home.heroAdd, onCta: () => setOpen(f1), photo: { url: f1.photo_url || "/food-photos/meal-1.jpg", tag: f1.tag } });
-  const f2 = popular.items[2];
-  if (f2 && Number.isFinite(minCharge)) slides.push({ key: "delivery", chip: T.home.heroCod, lines: T.home.heroDeliveryLines, sub: T.home.heroDeliverySub(inr(minCharge)), cta: T.home.heroBrowse, onCta: goMenu, photo: { url: f2.photo_url || "/food-photos/meal-2.jpg", tag: f2.tag } });
+  const heroChip = !settings?.is_open ? settings?.closed_message ?? "" : next ? `${dayName(next.date, dayLabels)} · ${slotWindow(next.slot)}` : T.home.heroOpenBadge;
+  const firstName = profile?.name?.trim().split(/\s+/)[0] ?? null;
 
   const clear = () => { setQ(""); setCat("all"); setDiet("all"); setFavsOnly(false); setCap(0); setSort("rec"); };
   const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />;
@@ -109,28 +103,59 @@ export default function Menu() {
   const catName = tiles.find((t) => t.id === cat)?.name;
 
   return (
-    <div className="space-y-5 md:mx-auto md:max-w-4xl">
-      <HomeHeader title={locTitle} line={addrLine} onAddress={() => setSheet("address")} q={q} onQ={setQ} />
+    <div className="space-y-6">
+      <HomeHeader
+        title={locTitle}
+        line={addrLine}
+        onAddress={() => setSheet("address")}
+        q={q}
+        onQ={setQ}
+        onFilters={() => setSheet("filters")}
+        filtersActive={filtersActive}
+        firstName={firstName}
+      />
 
-      {settings && !settings.is_open ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <span className="rounded-full bg-amber-100 p-2 text-amber-800"><Clock size={20} /></span>
-          <div><p className="font-bold text-amber-950">{T.menuPre.paused}</p><p className="text-sm text-amber-900/80">{settings.closed_message}</p></div>
-        </div>
-      ) : next && (
-        <div className={cn("flex items-center gap-3 rounded-2xl p-3.5", next.cutoffLeftMs != null ? "bg-ink text-white" : "border border-amber-200 bg-amber-50 text-amber-950")}>
-          <span className={cn("rounded-full p-2", next.cutoffLeftMs != null ? "bg-white/15" : "bg-amber-100 text-amber-800")}><Timer size={20} /></span>
-          <p className="text-sm font-semibold leading-snug">{next.cutoffLeftMs != null
-            ? T.menuPre.cutoff(next.slot.name, fmtLeft(next.cutoffLeftMs), t12(next.slot.cutoff_time))
-            : T.menuPre.tomorrow(slotWindow(next.slot))}</p>
-        </div>
-      )}
-      {settings?.banner && <div className="rounded-2xl bg-brand-50 p-3.5 text-sm font-semibold text-brand-hover">{settings.banner}</div>}
-
-      {loading ? <><Skeleton className="h-[13rem] rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty emoji="🥜" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
+      {loading ? <><Skeleton className="-mt-16 h-36 rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty emoji="🥜" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
         <>
-          <CategoryTiles tiles={tiles} active={cat} onPick={(id) => setCat(cat === id ? "all" : id)} />
-          {!query && slides.length > 0 && <HeroCarousel slides={slides} />}
+          {!browsing && (
+            <PopularFloatingCard
+              items={popular.items}
+              title={popular.real ? T.home.popular : T.home.fresh}
+              cartLines={cart.lines}
+              canOrder={canOrder}
+              onSeeAll={() => setSheet("popular")}
+              onOpen={setOpen}
+              onAdd={(id, qty) => cart.set(id, qty)}
+            />
+          )}
+
+          {settings && !settings.is_open ? (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <span className="rounded-full bg-amber-100 p-2 text-amber-800"><Clock size={20} /></span>
+              <div><p className="font-bold text-amber-950">{T.menuPre.paused}</p><p className="text-sm text-amber-900/80">{settings.closed_message}</p></div>
+            </div>
+          ) : next && (
+            <div className={cn("flex items-center gap-3 rounded-2xl p-3.5", next.cutoffLeftMs != null ? "bg-ink text-white" : "border border-amber-200 bg-amber-50 text-amber-950")}>
+              <span className={cn("rounded-full p-2", next.cutoffLeftMs != null ? "bg-white/15" : "bg-amber-100 text-amber-800")}><Timer size={20} /></span>
+              <p className="text-sm font-semibold leading-snug">{next.cutoffLeftMs != null
+                ? T.menuPre.cutoff(next.slot.name, fmtLeft(next.cutoffLeftMs), t12(next.slot.cutoff_time))
+                : T.menuPre.tomorrow(slotWindow(next.slot))}</p>
+            </div>
+          )}
+          {settings?.banner && <div className="rounded-2xl bg-brand-50 p-3.5 text-sm font-semibold text-brand-hover">{settings.banner}</div>}
+
+          {!browsing && settings && p0 && (
+            <OffersStrip
+              chip={heroChip}
+              title={T.home.heroLines.join(" ")}
+              sub={T.home.heroSub}
+              cta={canOrder ? T.home.heroOrder : T.home.heroBrowse}
+              onCta={goMenu}
+              photo={{ url: p0.photo_url || "/food-photos/thali.jpg", tag: p0.tag }}
+              onBrowse={goMenu}
+            />
+          )}
+
           <FilterChips
             onFilters={() => setSheet("filters")}
             filtersActive={filtersActive}
@@ -140,6 +165,7 @@ export default function Menu() {
             onFavsOnly={() => setFavsOnly(!favsOnly)}
             sortLabel={sort === "rec" ? T.home.filters : T.home.sort[sort]}
           />
+          <CategoryTiles tiles={tiles} active={cat} onPick={(id) => setCat(cat === id ? "all" : id)} />
 
           {browsing ? (
             <section>
@@ -148,14 +174,6 @@ export default function Menu() {
             </section>
           ) : (
             <>
-              {popular.items.length > 0 && (
-                <section>
-                  <SectionHead title={popular.real ? T.home.popular : T.home.fresh} onSeeAll={() => setSheet("popular")} />
-                  <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
-                    {popular.items.map((i) => <PopularCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />)}
-                  </div>
-                </section>
-              )}
               {last.data && last.data.order_items.some((i) => i.item_id && byId.has(i.item_id)) ? (
                 <PromoCard title={T.home.reorderTitle} text={last.data.order_items.map((i) => `${i.qty}× ${i.name}`).join(", ")} cta={T.home.reorder} onCta={reorder} />
               ) : <PromoCard title={T.home.saveTitle} text={T.home.saveText} cta={T.home.saveCta} onCta={() => nav("/favourites")} />}

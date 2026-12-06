@@ -33,6 +33,6 @@ export interface Order {
   source: "web" | "phone" | "whatsapp" | "standing"; guest: boolean; guest_token?: string;
   order_items?: OrderItem[];
 }
-export interface OrderItem { id: string; order_id: string; item_id: string | null; maker_id: string; maker_name?: string | null; name: string; price: number; qty: number; unit: Unit; prep: Prep; packed?: boolean; collected?: boolean }
+export interface OrderItem { id: string; order_id: string; item_id: string | null; maker_id: string; maker_name?: string | null; name: string; price: number; qty: number; unit: Unit; prep: Prep; packed?: boolean; collected?: boolean; food_items?: { photo_url: string | null; tag?: Tag } | null }
 export interface OrderEvent { id: number; order_id?: string; status: OrderStatus; note: string | null; created_at: string }
 export interface Notif { id: number; kind: string; title: string; body: string | null; link: string | null; read: boolean; created_at: string }

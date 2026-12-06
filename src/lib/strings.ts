@@ -103,10 +103,10 @@ const en = {
     noMatches: "No matching areas or addresses found", loginToSave: "Log in to save addresses to your account",
   },
   orders: {
-    title: "My orders", number: (n: number) => `Order #${n}`, emptyTitle: "No orders yet", emptyHint: "Your orders will show up here.", again: "Order again", addedToCart: "Items added to your cart",
+    title: "My Orders", subtitle: "Track your delicious journey", number: (n: number) => `Order #${n}`, emptyTitle: "No orders yet", emptyHint: "Your orders will show up here.", again: "Order Again", addedToCart: "Items added to your cart",
     notFound: "Order not found", rejectedWhy: "Reason", cancelledWhy: "Reason", estimated: "Estimated delivery", arriveBy: "Arriving by", deliveryBoy: "Your delivery partner", timeline: "Order timeline",
-    deliverTo: "Delivering to", placedAt: "Placed", cancel: "Cancel order", cancelHint: "You can cancel until the kitchen accepts your order.", track: "Track order",
-    inProgress: "In progress", past: "Past orders", summary: "Order summary", partnerRole: "Delivery partner",
+    deliverTo: "Delivering to", placedAt: "Placed", cancel: "Cancel order", cancelHint: "You can cancel until the kitchen accepts your order.", track: "Track Order",
+    inProgress: "In Progress", past: "Past Orders", viewAll: "View All", showLess: "Show Less", orderCount: (n: number) => `${n} ${n === 1 ? "Order" : "Orders"}`, summary: "Order summary", partnerRole: "Delivery partner",
     step: { placed: "Placed", confirmed: "Confirmed", cooking: "Cooking", ready: "Ready", picked_up: "Picked up", out_for_delivery: "On the way", delivered: "Delivered" },
     hero: {
       placed: ["Order placed", "We'll confirm it at the cutoff time. You can still cancel until then."],

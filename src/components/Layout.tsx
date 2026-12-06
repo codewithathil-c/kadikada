@@ -35,6 +35,7 @@ export const Logo = ({ className, light }: { className?: string; light?: boolean
 
 export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: NavItem[]; variant?: "staff" | "customer" | "delivery"; hideHeaderOn?: string[] }) {
   const { profile, session, refresh, signOut } = useAuth();
+  const { unread } = useNotifications();
   const { pathname } = useLocation();
   const goBack = useNavigate();
   const mobileNav = nav.filter((n) => n.mobile !== false);
@@ -76,7 +77,10 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
       )}
 
       <div className={cn("min-w-0 flex-1", customer ? "flex min-h-dvh flex-col pb-24 md:pb-0" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12")}>
-        <header className={cn("sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-md", hideHeader && "hidden")}>
+        {!hideHeader && (customer ? (
+          <CustomerWaveHeader nav={nav} showBack={showBack} onBack={() => goBack(-1)} unread={unread} signedIn={!!session} />
+        ) : (
+        <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 md:px-8">
             {showBack ? (
               <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5"><ChevronLeft size={22} />{T.common.back}</button>
@@ -87,17 +91,6 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
               </Link>
             ) : (
               <Link to="/"><Logo /></Link>
-            )}
-            {customer && (
-              <nav className="hidden items-center gap-8 md:flex" aria-label="Desktop">
-                {nav.filter((n) => n.desktop !== false).map((n) => (
-                  <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) =>
-                    cn("relative pb-1 text-sm font-semibold transition", isActive ? "text-brand after:scale-x-100" : "text-ink/75 hover:text-ink after:scale-x-0", "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-brand after:transition-transform")}>
-                    {n.label}
-                    {!!n.badge && <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">{n.badge}</span>}
-                  </NavLink>
-                ))}
-              </nav>
             )}
             <div className="flex items-center gap-2">
               {delivery && (
@@ -122,6 +115,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
             </div>
           </div>
         </header>
+        ))}
         <main className={cn("mx-auto w-full flex-1 px-4 pb-4 pt-4 md:px-8", customer ? "max-w-6xl md:pb-12" : "max-w-5xl")}>
           {profile?.blocked && <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
           <PwaBanners />
@@ -166,6 +160,128 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
       </nav>
       )}
     </div>
+  );
+}
+
+function CustomerWaveHeader({
+  nav,
+  showBack,
+  onBack,
+  unread,
+  signedIn,
+}: {
+  nav: NavItem[];
+  showBack: boolean;
+  onBack: () => void;
+  unread: number;
+  signedIn: boolean;
+}) {
+  const desktopLinks = [
+    { to: "/", label: T.nav.home, end: true },
+    { to: "/orders", label: T.nav.orders },
+    { to: "/favourites", label: T.nav.saved },
+    { to: "/cart", label: T.nav.cart },
+    { to: "/profile", label: T.nav.profile },
+  ];
+
+  return (
+    <header className="relative overflow-hidden bg-gradient-to-br from-[#FF6D1F] via-[#FF5412] to-[#E03D18] pb-8 text-white md:pb-10">
+      {/* Layered organic wave highlights */}
+      <svg aria-hidden viewBox="0 0 1440 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full opacity-25">
+        <path d="M0,40 C280,140 540,-20 880,75 C1120,140 1300,60 1440,20 L1440,0 L0,0 Z" fill="#FFB347" />
+        <path d="M0,135 C340,65 720,185 1100,90 C1280,45 1375,85 1440,105 L1440,220 L0,220 Z" fill="#9E2208" />
+      </svg>
+
+      <div className="relative mx-auto max-w-6xl px-5 pt-4 md:px-8 md:pt-6">
+        <nav className="mb-4 hidden items-center justify-between md:flex" aria-label="Primary">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label={T.common.back}
+              className="-ml-2 flex h-10 items-center gap-1 rounded-full pl-2 pr-3.5 text-[15px] font-semibold text-white transition hover:bg-white/15"
+            >
+              <ChevronLeft size={22} />
+              {T.common.back}
+            </button>
+          ) : (
+            <Link to="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+              <img src="/logo.png" alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5 shadow-xs" />
+              <span>{T.app.name}</span>
+            </Link>
+          )}
+          <div className="flex items-center gap-7">
+            {desktopLinks.map((t) => {
+              const badge = nav.find((n) => n.to === t.to)?.badge;
+              return (
+                <NavLink
+                  key={t.to}
+                  to={t.to}
+                  end={t.end}
+                  className={({ isActive }) =>
+                    cn(
+                      "relative pb-1 text-sm font-medium transition-opacity after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-current after:transition-transform",
+                      isActive ? "opacity-100 after:scale-x-100" : "opacity-80 hover:opacity-100 after:scale-x-0",
+                    )
+                  }
+                >
+                  {t.label}
+                  {!!badge && <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand">{badge}</span>}
+                </NavLink>
+              );
+            })}
+            <Link
+              to={signedIn ? "/notifications" : "/login"}
+              aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title}
+              className="relative grid h-10 w-10 place-items-center rounded-full bg-white/15 transition hover:bg-white/25"
+            >
+              <Bell size={19} />
+              {unread > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-brand">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
+          </div>
+        </nav>
+
+        <div className="flex items-center justify-between md:hidden">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label={T.common.back}
+              className="-ml-2 flex h-10 items-center gap-1 rounded-full pl-2 pr-3.5 text-[15px] font-semibold text-white transition hover:bg-white/15"
+            >
+              <ChevronLeft size={22} />
+              {T.common.back}
+            </button>
+          ) : (
+            <Link to="/" className="flex items-center gap-2.5">
+              <img src="/logo.png" alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5 shadow-xs" />
+              <span className="text-xl font-extrabold tracking-tight">{T.app.name}</span>
+            </Link>
+          )}
+          <Link
+            to={signedIn ? "/notifications" : "/login"}
+            aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title}
+            className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-white/15"
+          >
+            <Bell size={21} />
+            {unread > 0 && (
+              <span className="animate-pop absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-brand">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </Link>
+        </div>
+      </div>
+
+      {/* Smooth wave transition into the white page body */}
+      <svg aria-hidden viewBox="0 0 1440 44" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px h-6 w-full text-cream">
+        <path d="M0,18 C360,46 1080,-6 1440,24 L1440,44 L0,44 Z" fill="currentColor" />
+      </svg>
+    </header>
   );
 }
 

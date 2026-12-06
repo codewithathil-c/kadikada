@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bell, Calendar, CheckCircle2, ChevronRight, Clock, History, RotateCw, XCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Calendar, CheckCircle2, ChevronRight, Clock, History, RotateCw, XCircle } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
-import { useNotifications } from "@/lib/notifications";
 import { fmtDateTime, inr } from "@/lib/format";
 import { dayName, slotWindow } from "@/lib/schedule";
 import { savedOrders } from "@/lib/myorders";
@@ -24,91 +23,6 @@ const when = (o: Pick<Order, "delivery_date" | "slot_start" | "slot_end">) =>
   `${dayName(o.delivery_date, { today: T.today.today, tomorrow: T.today.tomorrow })}, ${slotWindow(o)}`;
 
 const PAST_PREVIEW_LIMIT = 4;
-
-/** Wavy orange hero header matching the kadiveetta mobile Orders screen, with desktop nav. */
-function OrdersHeader() {
-  const { unread } = useNotifications();
-  const { session } = useAuth();
-  const desktopLinks = [
-    { to: "/", label: T.nav.home, end: true },
-    { to: "/orders", label: T.nav.orders },
-    { to: "/favourites", label: T.nav.saved },
-    { to: "/cart", label: T.nav.cart },
-    { to: "/profile", label: T.nav.profile },
-  ];
-
-  return (
-    <header className="relative -mx-4 -mt-4 overflow-hidden bg-gradient-to-br from-[#FF6D1F] via-[#FF5412] to-[#E03D18] pb-8 text-white md:-mx-8 md:pb-10">
-      {/* Layered organic wave highlights */}
-      <svg aria-hidden viewBox="0 0 1440 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full opacity-25">
-        <path d="M0,40 C280,140 540,-20 880,75 C1120,140 1300,60 1440,20 L1440,0 L0,0 Z" fill="#FFB347" />
-        <path d="M0,135 C340,65 720,185 1100,90 C1280,45 1375,85 1440,105 L1440,220 L0,220 Z" fill="#9E2208" />
-      </svg>
-
-      <div className="relative mx-auto max-w-6xl px-5 pt-4 md:px-8 md:pt-6">
-        <nav className="mb-4 hidden items-center justify-between md:flex" aria-label="Primary">
-          <Link to="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-            <img src="/logo.png" alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5 shadow-xs" />
-            <span>{T.app.name}</span>
-          </Link>
-          <div className="flex items-center gap-7">
-            {desktopLinks.map((t) => (
-              <NavLink
-                key={t.to}
-                to={t.to}
-                end={t.end}
-                className={({ isActive }) =>
-                  cn(
-                    "relative pb-1 text-sm font-medium transition-opacity after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-current after:transition-transform",
-                    isActive ? "opacity-100 after:scale-x-100" : "opacity-80 hover:opacity-100 after:scale-x-0",
-                  )
-                }
-              >
-                {t.label}
-              </NavLink>
-            ))}
-            <Link
-              to={session ? "/notifications" : "/login"}
-              aria-label={T.notif.title}
-              className="relative grid h-10 w-10 place-items-center rounded-full bg-white/15 transition hover:bg-white/25"
-            >
-              <Bell size={19} />
-              {unread > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-brand">
-                  {unread > 9 ? "9+" : unread}
-                </span>
-              )}
-            </Link>
-          </div>
-        </nav>
-
-        <div className="flex items-center justify-between md:hidden">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5 shadow-xs" />
-            <span className="text-xl font-extrabold tracking-tight">{T.app.name}</span>
-          </Link>
-          <Link
-            to={session ? "/notifications" : "/login"}
-            aria-label={unread ? `${T.notif.title} (${unread})` : T.notif.title}
-            className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-white/15"
-          >
-            <Bell size={21} />
-            {unread > 0 && (
-              <span className="animate-pop absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-brand">
-                {unread > 9 ? "9+" : unread}
-              </span>
-            )}
-          </Link>
-        </div>
-      </div>
-
-      {/* Smooth wave transition into the white page body */}
-      <svg aria-hidden viewBox="0 0 1440 44" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px h-6 w-full text-cream">
-        <path d="M0,18 C360,46 1080,-6 1440,24 L1440,44 L0,44 Z" fill="currentColor" />
-      </svg>
-    </header>
-  );
-}
 
 function OrdersTitle() {
   return (
@@ -260,7 +174,6 @@ function GuestOrders() {
   if (loading) {
     return (
       <div className="space-y-5">
-        <OrdersHeader />
         <OrdersTitle />
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-28 rounded-2xl" />
@@ -274,7 +187,6 @@ function GuestOrders() {
 
   return (
     <div className="space-y-6 pb-4">
-      <OrdersHeader />
       <OrdersTitle />
       {!data?.length ? (
         <Empty emoji="🧾" title={T.orders.emptyTitle} hint={T.orders.guestHint}>
@@ -389,7 +301,6 @@ function MyOrders() {
   if (loading) {
     return (
       <div className="space-y-5">
-        <OrdersHeader />
         <OrdersTitle />
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-32 rounded-2xl" />
@@ -400,7 +311,6 @@ function MyOrders() {
   if (error) {
     return (
       <div className="space-y-5">
-        <OrdersHeader />
         <OrdersTitle />
         <ErrorBox message={error} retry={reload} />
       </div>
@@ -414,7 +324,6 @@ function MyOrders() {
   if (!data?.length) {
     return (
       <div className="space-y-5">
-        <OrdersHeader />
         <OrdersTitle />
         <Empty emoji="🧾" title={T.orders.emptyTitle} hint={T.orders.emptyHint}>
           <Link to="/"><Button size="lg">{T.cart.browse}</Button></Link>
@@ -435,7 +344,6 @@ function MyOrders() {
 
   return (
     <div className="space-y-6 pb-4">
-      <OrdersHeader />
       <OrdersTitle />
 
       {live.length > 0 && (

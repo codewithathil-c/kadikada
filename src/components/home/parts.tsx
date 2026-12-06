@@ -47,9 +47,6 @@ export function HomeHeader({
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <span className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
         <span className="absolute -left-10 bottom-6 h-32 w-32 rounded-full bg-white/10" />
-        <span className="animate-drift absolute right-[12%] top-[46%] text-3xl opacity-40">🍟</span>
-        <span className="animate-drift absolute left-[55%] top-6 text-2xl opacity-30 [animation-delay:1.5s]">🌶️</span>
-        <span className="animate-drift absolute bottom-10 left-[38%] text-2xl opacity-30 [animation-delay:3s]">🍅</span>
       </div>
 
       <div className="relative mx-auto max-w-6xl px-5 pt-6 md:px-8 md:pt-8">

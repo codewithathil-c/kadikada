@@ -76,7 +76,7 @@ function CustomerRoutes({ guest }: { guest?: boolean }) {
   ];
   return (
     <Routes>
-      <Route element={<Layout nav={nav} variant="customer" hideHeaderOn={["/", "/orders"]} />}>
+      <Route element={<Layout nav={nav} variant="customer" hideHeaderOn={["/"]} />}>
         <Route path="/" element={<Menu />} />
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/cart" element={<Cart />} />

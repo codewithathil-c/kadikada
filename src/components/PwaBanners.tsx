@@ -66,25 +66,23 @@ export function PwaBanners() {
         text={text}
         action={
           <div className="space-y-2">
-            {canInstall && <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>}
-            {ios && (
+            <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>
+            {(ios || showSteps) && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-black/70">
-                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">1. Tap Share (□↑)</span>
-                <span>→</span>
-                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">2. + Add to Home Screen</span>
-                <span>→</span>
-                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">3. Tap Add</span>
-              </div>
-            )}
-            {!canInstall && !ios && (
-              <>
-                <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>
-                {showSteps && (
+                {ios ? (
+                  <>
+                    <span className="rounded-md bg-black/[0.05] px-2 py-0.5">1. Tap Share (□↑) in browser bar</span>
+                    <span>→</span>
+                    <span className="rounded-md bg-black/[0.05] px-2 py-0.5">2. + Add to Home Screen</span>
+                    <span>→</span>
+                    <span className="rounded-md bg-black/[0.05] px-2 py-0.5">3. Tap Add</span>
+                  </>
+                ) : (
                   <p className="rounded-xl bg-black/[0.04] p-2.5 text-xs text-black/75">
                     Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.
                   </p>
                 )}
-              </>
+              </div>
             )}
           </div>
         }

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText, Wallet } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
@@ -16,11 +16,11 @@ import ResetPassword from "@/pages/ResetPassword";
 import { Button } from "@/components/ui/button";
 import Notifications from "@/pages/Notifications";
 import Menu from "@/pages/customer/Menu";
-const Favourites = lazy(() => import("@/pages/customer/Favourites"));
-const Cart = lazy(() => import("@/pages/customer/Cart"));
-const Orders = lazy(() => import("@/pages/customer/Orders"));
+import Favourites from "@/pages/customer/Favourites";
+import Cart from "@/pages/customer/Cart";
+import Orders from "@/pages/customer/Orders";
+import Profile from "@/pages/customer/Profile";
 const OrderDetail = lazy(() => import("@/pages/customer/OrderDetail"));
-const Profile = lazy(() => import("@/pages/customer/Profile"));
 const MakerToday = lazy(() => import("@/pages/maker/MakerToday"));
 const Track = lazy(() => import("@/pages/customer/Track"));
 const MakerItems = lazy(() => import("@/pages/maker/MakerItems"));
@@ -148,6 +148,30 @@ function AppRoutes() {
   return <CustomerRoutes />;
 }
 
+class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(err: Error) {
+    const msg = err?.message ?? "";
+    const isChunkError = /dynamically imported module|loading chunk|failed to fetch/i.test(msg);
+    if (isChunkError && !sessionStorage.getItem("kadiveetta.reloaded")) {
+      sessionStorage.setItem("kadiveetta.reloaded", "1");
+      window.location.reload();
+    }
+  }
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
+        <div className="text-4xl">🔄</div>
+        <h1 className="text-xl font-bold">New update available</h1>
+        <p className="text-sm text-black/65">Tap reload to open the latest version of {T.app.name}.</p>
+        <Button onClick={() => window.location.reload()}>Reload</Button>
+      </div>
+    );
+  }
+}
+
 export default function App() {
   if (!configured) return <Setup />;
   return (
@@ -157,7 +181,9 @@ export default function App() {
           <ShopProvider>
             <CartProvider>
               <NotificationsProvider>
-                <Suspense fallback={<Loading />}><AppRoutes /></Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<Loading />}><AppRoutes /></Suspense>
+                </RouteErrorBoundary>
               </NotificationsProvider>
             </CartProvider>
           </ShopProvider>

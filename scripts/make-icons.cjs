@@ -1,8 +1,10 @@
 // Regenerates every PWA icon + iOS splash image. Run: node scripts/make-icons.cjs   (needs playwright + an emoji font)
 const { chromium } = require("playwright");
 const path = require("path");
+const fs = require("fs");
 const out = path.join(__dirname, "..", "public");
 const ORANGE = "#e8590c", CREAM = "#fffaf5";
+const logoDataUri = `data:image/png;base64,${fs.readFileSync(path.join(out, "logo.png")).toString("base64")}`;
 
 const iconHtml = (size, { rounded, emojiScale, bg }) => `<html><body style="margin:0;background:transparent">
 <div style="width:${size}px;height:${size}px;background:${bg};${rounded ? `border-radius:${size * 0.22}px;` : ""}display:flex;align-items:center;justify-content:center;font-size:${size * emojiScale}px;line-height:1;font-family:'Noto Color Emoji',sans-serif">🍠</div></body></html>`;
@@ -12,8 +14,8 @@ const badgeHtml = (size) => `<html><body style="margin:0;background:transparent"
 
 const splashHtml = (w, h, dpr) => `<html><body style="margin:0;background:${CREAM}">
 <div style="width:${w / dpr}px;height:${h / dpr}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:'Inter','Helvetica Neue',Arial,sans-serif">
-<div style="font-size:96px;line-height:1;font-family:'Noto Color Emoji'">🍠</div>
-<div style="font-size:38px;font-weight:800;color:${ORANGE};letter-spacing:-0.5px">kadiveetta</div>
+<img src="${logoDataUri}" style="width:112px;height:112px;object-fit:contain" />
+<div style="font-size:38px;font-weight:800;color:${ORANGE};letter-spacing:-0.5px">لُقْمَة</div>
 <div style="font-size:15px;color:#6b625c">Evening snacks from home kitchens</div></div></body></html>`;
 
 const splashes = [[1290, 2796, 3], [1179, 2556, 3], [1284, 2778, 3], [1170, 2532, 3], [1125, 2436, 3], [828, 1792, 2], [1242, 2688, 3], [1242, 2208, 3], [750, 1334, 2]];

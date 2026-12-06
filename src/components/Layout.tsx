@@ -2,6 +2,7 @@ import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-do
 import { Bell, ChevronLeft, LogOut, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useNotifications } from "@/lib/notifications";
+import { supabase } from "@/lib/supabase";
 import { PwaBanners } from "@/components/PwaBanners";
 import { Avatar } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
@@ -32,14 +33,20 @@ export const Logo = ({ className, light }: { className?: string; light?: boolean
   </span>
 );
 
-export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: NavItem[]; variant?: "staff" | "customer"; hideHeaderOn?: string[] }) {
-  const { profile, session, signOut } = useAuth();
+export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: NavItem[]; variant?: "staff" | "customer" | "delivery"; hideHeaderOn?: string[] }) {
+  const { profile, session, refresh, signOut } = useAuth();
   const { pathname } = useLocation();
   const goBack = useNavigate();
   const mobileNav = nav.filter((n) => n.mobile !== false);
   const customer = variant === "customer";
+  const delivery = variant === "delivery";
   const hideHeader = hideHeaderOn.includes(pathname);
   const showBack = /^\/(orders|track|admin\/orders)\/[^/]+$/.test(pathname) || pathname === "/notifications";
+  const toggleDuty = async () => {
+    if (!session) return;
+    const { error } = await supabase.from("profiles").update({ on_duty: !profile?.on_duty }).eq("id", session.user.id);
+    if (!error) await refresh();
+  };
   return (
     <div className={cn("min-h-dvh", !customer && "md:flex")}>
       {!customer && (
@@ -70,9 +77,14 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
 
       <div className={cn("min-w-0 flex-1 md:pb-12", customer ? "pb-24" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]")}>
         <header className={cn("sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-md", hideHeader && "hidden")}>
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-8">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 md:px-8">
             {showBack ? (
               <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5"><ChevronLeft size={22} />{T.common.back}</button>
+            ) : delivery ? (
+              <Link to="/delivery" className="flex items-center gap-2">
+                <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-base text-white shadow-sm">🛵</span>
+                <span className="text-lg font-extrabold tracking-tight text-brand">{T.app.name} <span className="text-ink">Rider</span></span>
+              </Link>
             ) : (
               <Link to="/"><Logo /></Link>
             )}
@@ -87,7 +99,27 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
                 ))}
               </nav>
             )}
-            <BellLink />
+            <div className="flex items-center gap-2">
+              {delivery && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!!profile?.on_duty}
+                  onClick={toggleDuty}
+                  className={cn(
+                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold transition",
+                    profile?.on_duty ? "border-green-200 bg-green-50 text-green-700" : "border-black/10 bg-black/[0.04] text-black/60",
+                  )}
+                >
+                  <span className={cn("h-2 w-2 rounded-full", profile?.on_duty ? "bg-green-600" : "bg-black/35")} />
+                  <span>{profile?.on_duty ? "Online" : "Offline"}</span>
+                  <span className={cn("relative inline-flex h-5 w-9 items-center rounded-full transition-colors", profile?.on_duty ? "bg-green-600" : "bg-black/20")}>
+                    <span className={cn("h-4 w-4 rounded-full bg-white shadow transition-transform", profile?.on_duty ? "translate-x-4" : "translate-x-0.5")} />
+                  </span>
+                </button>
+              )}
+              <BellLink />
+            </div>
           </div>
         </header>
         <main className={cn("mx-auto px-4 pb-4 pt-4 md:px-8", customer ? "max-w-6xl" : "max-w-5xl")}>
@@ -119,13 +151,14 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/[0.07] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(35_26_20/0.06)] backdrop-blur-md md:hidden">
         {mobileNav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className={({ isActive }) =>
-            cn("relative flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-semibold transition", customer && "min-h-[3.75rem] justify-center", isActive ? "text-brand" : "text-black/60")}>
+            cn("relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2 text-[11px] font-semibold transition", isActive ? "text-brand" : "text-black/60")}>
             {({ isActive }) => (<>
-              <span className={cn("absolute top-0 h-[3px] w-8 rounded-b-full bg-brand transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
-              <span className="relative"><n.icon size={customer ? 26 : 24} strokeWidth={isActive ? 2.4 : 1.8} className={cn(customer && isActive && "fill-brand/15")} />
+              {!delivery && <span className={cn("absolute top-0 h-[3px] w-8 rounded-b-full bg-brand transition-opacity", isActive ? "opacity-100" : "opacity-0")} />}
+              <span className={cn("relative flex items-center justify-center transition-colors", delivery && "rounded-full px-5 py-1", delivery && isActive && "bg-brand-50 text-brand")}>
+                <n.icon size={22} strokeWidth={isActive ? 2.4 : 1.8} />
                 {!!n.badge && <span key={n.badge} className="anim-pop absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">{n.badge}</span>}
               </span>
-              {(!customer || isActive) && n.label}
+              {n.label}
             </>)}
           </NavLink>
         ))}

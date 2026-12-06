@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText } from "lucide-react";
+import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText, Wallet } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
 import { ShopProvider } from "@/lib/shop";
 import { CartProvider, useCart } from "@/lib/cart";
@@ -27,6 +27,7 @@ const MakerItems = lazy(() => import("@/pages/maker/MakerItems"));
 const MakerEarnings = lazy(() => import("@/pages/maker/MakerEarnings"));
 const DeliveryRun = lazy(() => import("@/pages/delivery/DeliveryRun"));
 const DeliverySummary = lazy(() => import("@/pages/delivery/DeliverySummary"));
+const DeliveryAccount = lazy(() => import("@/pages/delivery/DeliveryAccount"));
 const Dashboard = lazy(() => import("@/pages/admin/Dashboard"));
 const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
 const AdminOrderDetail = lazy(() => import("@/pages/admin/AdminOrderDetail"));
@@ -47,7 +48,8 @@ const makerNav: NavItem[] = [
 ];
 const deliveryNav: NavItem[] = [
   { to: "/delivery", label: T.nav.deliveries, icon: Bike, end: true },
-  { to: "/delivery/summary", label: T.nav.summary, icon: ReceiptText },
+  { to: "/delivery/summary", label: T.nav.earnings, icon: Wallet },
+  { to: "/delivery/account", label: "Account", icon: User },
 ];
 const adminNav: NavItem[] = [
   { to: "/admin", label: T.nav.dashboard, icon: LayoutDashboard, end: true },
@@ -135,9 +137,10 @@ function AppRoutes() {
     </Route></Routes>
   );
   if (role === "delivery") return (
-    <Routes><Route element={<Layout nav={deliveryNav} />}>
+    <Routes><Route element={<Layout nav={deliveryNav} variant="delivery" />}>
       <Route path="/delivery" element={<DeliveryRun />} />
       <Route path="/delivery/summary" element={<DeliverySummary />} />
+      <Route path="/delivery/account" element={<DeliveryAccount />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="*" element={<Navigate to={homeFor(role)} replace />} />
     </Route></Routes>

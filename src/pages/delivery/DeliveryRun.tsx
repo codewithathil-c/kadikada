@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { Banknote, CalendarClock, Check, CheckCircle2, MapPin, Navigation, Phone, QrCode, ReceiptText, Route, Smartphone, Truck, Wallet, WifiOff, XCircle } from "lucide-react";
+import { Banknote, CalendarClock, Check, CheckCircle2, Clock, MapPin, Navigation, Phone, QrCode, ReceiptText, Route, Truck, Wallet, WifiOff, X } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useShop } from "@/lib/shop";
 import { fmtDateTime, inr, mapsHref, showPhone, telHref } from "@/lib/format";
 import { dayName, slotWindow, ymdIST } from "@/lib/schedule";
-import { Badge, Empty, ErrorBox, Input, Sheet, Skeleton, Stat, Switch, useAction } from "@/components/ui/kit";
+import { Badge, Empty, ErrorBox, Input, Sheet, Skeleton, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { UpiPay } from "@/components/UpiPay";
 import { StatusBadge } from "@/components/StatusBadge";
 import { OrderProgress } from "@/components/OrderProgress";
@@ -39,9 +38,9 @@ function pickDefaultDate(orders: Order[], today: string): string {
   return today;
 }
 
-/** The delivery boy's day: collect from kitchens, track each order's progress, update delivery & payment status. Works from the last saved copy when offline. */
+/** Rider home: greeting, daily stats, vertical route cards for each order, live tracking, and payment updates. */
 export default function DeliveryRun() {
-  const { session, profile, refresh } = useAuth();
+  const { session, profile } = useAuth();
   const { settings } = useShop();
   const today = ymdIST();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -126,17 +125,18 @@ export default function DeliveryRun() {
     await reload();
   });
 
-  const firstName = profile?.name?.trim().split(/\s+/)[0] || "Rider";
-  const dutyPill = (
-    <div className={cn("inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition",
-      profile?.on_duty ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-black/10 bg-white text-muted")}>
-      <span className={cn("h-2 w-2 rounded-full", profile?.on_duty ? "bg-emerald-600" : "bg-black/30")} />
-      <span>{profile?.on_duty ? T.delivery.onDuty : T.delivery.offDuty}</span>
-      <Switch tone="leaf" checked={!!profile?.on_duty} onChange={(v) => run(async () => { const { error } = await supabase.from("profiles").update({ on_duty: v }).eq("id", session!.user.id); if (error) throw error; await refresh(); })} />
-    </div>
-  );
+  const firstName = profile?.name?.trim().split(" ")[0] || "Rider";
 
-  if (loading) return <div className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div>;
+  if (loading) {
+    return (
+      <div className="space-y-4 md:mx-auto md:max-w-xl">
+        <Skeleton className="h-14 w-56" />
+        <div className="grid grid-cols-3 gap-2.5"><Skeleton className="h-20 rounded-2xl" /><Skeleton className="h-20 rounded-2xl" /><Skeleton className="h-20 rounded-2xl" /></div>
+        <Skeleton className="h-64 rounded-3xl" />
+        <Skeleton className="h-64 rounded-3xl" />
+      </div>
+    );
+  }
   if (error || !data) return <ErrorBox message={error ?? ""} retry={reload} />;
 
   const { pickups, orders: allOrders, date: activeDate } = data;
@@ -146,54 +146,49 @@ export default function DeliveryRun() {
   const notYet = orders.filter((o) => READY_PHASE.includes(o.status));
   const activeOrders = [...toDeliver, ...notYet];
   const finished = orders.filter((o) => FINISHED.includes(o.status));
+  const deliveredCount = orders.filter((o) => o.status === "delivered").length;
+  const canStart = orders.some((o) => o.status === "picked_up");
   const cash = orders.reduce((s, o) => s + (o.status === "delivered" && !o.cash_settled ? Number(o.cash_collected ?? 0) : 0), 0);
   const upi = orders.reduce((s, o) => s + (o.status === "delivered" ? Number(o.upi_collected ?? 0) : 0), 0);
-  const todayEarned = cash + upi;
+  const todayCollected = cash + upi;
 
-  const headerBlock = (
+  const greeting = (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Hi, {firstName} 👋</h1>
-          <p className="text-sm text-muted">{profile?.on_duty ? "You're online and ready to ride." : T.delivery.dutyHint}</p>
-        </div>
-        {dutyPill}
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Hi, {firstName} 👋</h1>
+        <p className="text-sm text-muted">
+          {profile?.on_duty ? "You're online and ready to ride." : "You're offline — switch Online above to receive orders."}
+        </p>
       </div>
       <div className="grid grid-cols-3 gap-2.5">
-        <Card className="p-3 text-center">
-          <p className="text-[11px] font-semibold text-muted">{T.common.today}</p>
-          <p className="mt-0.5 text-lg font-extrabold text-brand">{inr(todayEarned)}</p>
-        </Card>
-        <Card className="p-3 text-center">
-          <p className="text-[11px] font-semibold text-muted">{T.delivery.deliveries}</p>
-          <p className="mt-0.5 text-lg font-extrabold text-brand">{finished.length}</p>
-        </Card>
-        <Card className="p-3 text-center">
-          <p className="text-[11px] font-semibold text-muted">{T.run.cashInHand}</p>
-          <p className="mt-0.5 text-lg font-extrabold text-ink">{inr(cash)}</p>
-        </Card>
+        <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5 text-center shadow-card">
+          <p className="text-xs font-medium text-muted">Today</p>
+          <p className="mt-1 text-base font-extrabold text-brand">{inr(todayCollected)}</p>
+        </div>
+        <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5 text-center shadow-card">
+          <p className="text-xs font-medium text-muted">Deliveries</p>
+          <p className="mt-1 text-base font-extrabold text-brand">{deliveredCount}</p>
+        </div>
+        <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5 text-center shadow-card">
+          <p className="text-xs font-medium text-muted">Cash in hand</p>
+          <p className="mt-1 text-base font-extrabold text-brand">{inr(cash)}</p>
+        </div>
       </div>
     </div>
   );
 
   if (!allOrders.length) {
     return (
-      <div className="space-y-5 md:mx-auto md:max-w-2xl">
-        {headerBlock}
-        <Card className="flex flex-col items-center justify-center rounded-3xl px-6 py-14 text-center">
-          <div className="flex h-28 w-28 items-center justify-center rounded-full bg-brand-50">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-white shadow-soft">🛵</div>
-          </div>
-          <p className="mt-5 text-base font-extrabold">{T.run.noRunTitle}</p>
-          <p className="mt-1 text-sm text-muted">{T.run.noRunHint}</p>
-        </Card>
+      <div className="space-y-5 md:mx-auto md:max-w-xl">
+        {greeting}
+        <Empty emoji="🛵" title={T.run.noRunTitle} hint={T.run.noRunHint} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5 md:mx-auto md:max-w-2xl">
-      {headerBlock}
+    <div className="space-y-5 md:mx-auto md:max-w-xl">
+      {greeting}
 
       {dates.length > 1 && (
         <div className="flex flex-wrap gap-2" role="tablist">
@@ -208,8 +203,8 @@ export default function DeliveryRun() {
                 aria-selected={selected}
                 onClick={() => setSelectedDate(d)}
                 className={cn(
-                  "rounded-xl px-3.5 py-2 text-sm font-bold transition",
-                  selected ? "bg-brand text-white shadow-sm" : "bg-white text-black/70 border border-black/[0.08] hover:bg-black/[0.03]",
+                  "rounded-full px-4 py-1.5 text-xs font-bold transition",
+                  selected ? "bg-brand text-white shadow-sm" : "border border-black/[0.08] bg-white text-black/70 hover:bg-black/[0.03]",
                 )}
               >
                 {dayName(d, { today: T.today.today, tomorrow: T.today.tomorrow })} ({pendingCount > 0 ? `${pendingCount} active` : count})
@@ -219,172 +214,169 @@ export default function DeliveryRun() {
         </div>
       )}
 
-      {data.offline && <div className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900"><WifiOff size={16} />{T.run.offline}</div>}
+      {data.offline && <div className="flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900"><WifiOff size={16} />{T.run.offline}</div>}
 
-      {pickups.length > 0 && pickups.some((p) => !p.collected) && (
-        <section className="space-y-3">
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-muted">{T.run.step1}</h2>
-          {pickups.filter((p) => !p.collected).map((p) => (
-            <Card key={p.maker_id} className="space-y-2.5 rounded-3xl p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0"><p className="font-extrabold">{p.maker_name}</p><p className="text-sm text-muted">{p.pickup_address ?? "—"}</p></div>
-                <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand">{T.run.packs(p.packs)}</span>
+      {pickups.some((p) => !p.collected) && (
+        <details className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between font-extrabold [&::-webkit-details-marker]:hidden">
+            <span>{T.run.step1}</span>
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand">
+              {pickups.filter((p) => !p.collected).length} pending
+            </span>
+          </summary>
+          <div className="mt-3 space-y-3">
+            {pickups.map((p) => (
+              <div key={p.maker_id} className={cn("rounded-2xl border border-black/[0.06] p-3.5 space-y-2", p.collected && "opacity-60")}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold">{p.maker_name}</p>
+                    <p className="text-xs text-muted">{p.pickup_address ?? "—"}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand">{T.run.packs(p.packs)}</span>
+                </div>
+                <p className="text-xs text-ink/80">{(p.items ?? []).map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
+                <div className="flex items-center gap-2">
+                  {p.maker_phone && <a href={telHref(p.maker_phone)}><Button size="sm" variant="outline"><Phone size={14} />{T.run.call}</Button></a>}
+                  {p.pickup_lat != null && p.pickup_lng != null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.pickup_lat},${p.pickup_lng}`} target="_blank" rel="noreferrer"><Button size="sm" variant="outline"><Navigation size={14} />{T.run.map}</Button></a>}
+                  <div className="flex-1" />
+                  {p.collected ? (
+                    <span className="flex items-center gap-1 text-xs font-bold text-leaf"><CheckCircle2 size={15} />{T.run.collected}</span>
+                  ) : (
+                    <Button size="sm" variant="success" disabled={busy || !p.all_ready} onClick={() => act(() => supabase.rpc("delivery_collect", { p_date: activeDate, p_maker: p.maker_id }))}>
+                      {p.all_ready ? <><Check size={14} />{T.run.collect}</> : T.run.notReady}
+                    </Button>
+                  )}
+                </div>
               </div>
-              <p className="text-sm">{(p.items ?? []).map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
-              <div className="flex gap-2">
-                {p.maker_phone && <a href={telHref(p.maker_phone)}><Button size="sm" variant="outline"><Phone size={15} />{T.run.call}</Button></a>}
-                {p.pickup_lat != null && p.pickup_lng != null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.pickup_lat},${p.pickup_lng}`} target="_blank" rel="noreferrer"><Button size="sm" variant="outline"><Navigation size={15} />{T.run.map}</Button></a>}
-                <div className="flex-1" />
-                <Button size="sm" variant="success" disabled={busy || !p.all_ready} onClick={() => act(() => supabase.rpc("delivery_collect", { p_date: activeDate, p_maker: p.maker_id }))}>
-                  {p.all_ready ? <><Check size={16} />{T.run.collect}</> : T.run.notReady}
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </section>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {canStart && (
+        <Button size="lg" className="h-12 w-full rounded-full text-sm font-bold shadow-sm" disabled={busy} onClick={() => act(() => supabase.rpc("delivery_start_run", { p_date: activeDate }))}>
+          <Truck size={18} />{T.run.start}
+        </Button>
       )}
 
       <section className="space-y-4">
         {activeOrders.map((o) => {
           const due = o.payment_status !== "paid";
           const isReadyPhase = READY_PHASE.includes(o.status);
-          const stepIdx = isReadyPhase ? 1 : o.status === "picked_up" ? 2 : 3; // 1=Assigned, 2=Picked up, 3=Out for delivery
-          const scooterLeft = stepIdx === 1 ? "12%" : stepIdx === 2 ? "46%" : "74%";
-          const stepHeading = stepIdx === 1 ? "Head to the kitchen" : stepIdx === 2 ? "Order picked up — ready to deliver" : "On the way to the customer";
-          const pickup = pickups[0];
-          const steps = ["Assigned", "Picked up", "On the way", "Delivered"];
+          const makers = [...new Set((o.order_items ?? []).map((i) => i.maker_name).filter(Boolean))].join(", ") || "Kitchen pickup";
+          const itemsSummary = (o.order_items ?? []).map((i) => `${i.qty}× ${i.name}`).join(", ");
+          const customerAddr = [o.house, o.street, o.landmark, o.area_name].filter(Boolean).join(", ");
+          const pillLabel = isReadyPhase
+            ? `NEW REQUEST · #${o.order_no}`
+            : `${T.status[o.status].toUpperCase()} · #${o.order_no}`;
+          const ringPct = isReadyPhase ? 25 : o.status === "picked_up" ? 60 : 85;
 
           return (
-            <Card key={o.id} className="space-y-4 rounded-3xl p-5 shadow-soft">
+            <div key={o.id} className="rounded-3xl border border-black/[0.06] bg-white p-5 shadow-card space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand">Current order #{o.order_no}</p>
-                  <h2 className="mt-0.5 text-lg font-extrabold leading-tight">{stepHeading}</h2>
-                  <p className="mt-0.5 text-xs text-muted">{o.slot_name} · {slotWindow(o)}</p>
+                <div className="min-w-0 space-y-1.5">
+                  <span className={cn(
+                    "inline-block rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide",
+                    isReadyPhase ? "bg-brand-50 text-brand" : "bg-blue-50 text-blue-700",
+                  )}>
+                    {pillLabel}
+                  </span>
+                  <p className="text-3xl font-extrabold tracking-tight text-ink">{inr(o.total)}</p>
+                  <p className="text-xs text-muted">
+                    <span className={cn("font-bold", due ? "text-amber-800" : "text-leaf")}>
+                      {due ? `${T.run.toCollect} (${T.pay.method[o.payment]})` : T.run.paid}
+                    </span>
+                    {` · ${o.slot_name ?? ""} · ${slotWindow(o)}`}
+                  </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[11px] font-medium text-muted">Order total</p>
-                  <p className="text-lg font-extrabold text-brand">{inr(o.total)}</p>
-                </div>
+                <StatusRing pct={ringPct} onClick={() => setTracking(o)} />
               </div>
 
-              {/* Visual scooter route strip */}
-              <div className="relative flex items-center justify-between rounded-2xl bg-brand-50/70 px-6 py-5">
-                <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm shadow-sm">🏪</div>
-                <div className="relative mx-2 h-0.5 flex-1 border-t-2 border-dashed border-brand/35">
-                  <div className="h-0.5 bg-brand transition-all duration-500" style={{ width: scooterLeft }} />
-                  <span className="absolute -top-5 -translate-x-1/2 text-2xl transition-all duration-500" style={{ left: scooterLeft }}>🛵</span>
+              <div className="relative pl-6 space-y-3.5">
+                <span aria-hidden className="absolute left-[7px] top-3 bottom-3 border-l-2 border-dashed border-brand/35" />
+
+                <div className="relative">
+                  <span aria-hidden className="absolute -left-6 top-1 h-4 w-4 rounded-full border-[3px] border-brand bg-white" />
+                  <p className="font-bold text-ink leading-snug">{makers}</p>
+                  <p className="text-xs text-muted line-clamp-2">{itemsSummary}</p>
                 </div>
-                <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white shadow-sm"><MapPin size={15} /></div>
-              </div>
 
-              {/* 4-step progress */}
-              <div className="grid grid-cols-4 gap-1 text-center">
-                {steps.map((label, idx) => {
-                  const num = idx + 1;
-                  const done = num < stepIdx;
-                  const cur = num === stepIdx;
-                  return (
-                    <div key={label} className="flex flex-col items-center gap-1">
-                      <span className={cn(
-                        "flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold",
-                        done ? "bg-emerald-600 text-white" : cur ? "bg-brand text-white ring-4 ring-brand/20" : "bg-black/[0.07] text-muted",
-                      )}>
-                        {done ? <Check size={13} strokeWidth={3} /> : num}
-                      </span>
-                      <span className={cn("text-[11px] font-semibold", cur ? "text-ink" : "text-muted")}>{label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Pickup + Dropoff cards */}
-              <div className="space-y-2">
-                {pickup && (
-                  <div className={cn("flex items-center gap-3 rounded-2xl border p-3", stepIdx === 1 ? "border-brand/40 bg-brand-50/30" : "border-black/[0.07]")}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand">🏪</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Pick up</p>
-                      <p className="truncate text-sm font-bold">{pickup.maker_name}</p>
-                      <p className="truncate text-xs text-muted">{pickup.pickup_address ?? "Kitchen"}</p>
-                    </div>
-                    <div className="flex shrink-0 gap-1.5">
-                      {pickup.maker_phone && <a href={telHref(pickup.maker_phone)} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-ink hover:bg-black/10"><Phone size={15} /></a>}
-                      {pickup.pickup_lat != null && pickup.pickup_lng != null && (
-                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${pickup.pickup_lat},${pickup.pickup_lng}`} target="_blank" rel="noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-ink hover:bg-black/10"><Navigation size={15} /></a>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <div className={cn("flex items-center gap-3 rounded-2xl border p-3", stepIdx >= 2 ? "border-brand/40 bg-brand-50/30" : "border-black/[0.07]")}>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-white"><MapPin size={16} /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Drop off</p>
-                    <p className="truncate text-sm font-bold">{o.customer_name}</p>
-                    <p className="truncate text-xs text-muted">{[o.house, o.street, o.landmark, o.area_name].filter(Boolean).join(", ")}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-1.5">
-                    <a href={telHref(o.customer_phone)} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-ink hover:bg-black/10"><Phone size={15} /></a>
-                    <a href={mapsHref(o)} target="_blank" rel="noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-ink hover:bg-black/10"><Navigation size={15} /></a>
-                  </div>
+                <div className="relative">
+                  <span aria-hidden className="absolute -left-6 top-1 h-4 w-4 rounded-full bg-brand" />
+                  <p className="font-bold text-ink leading-snug">{o.customer_name}</p>
+                  <p className="text-xs text-muted">{customerAddr}</p>
+                  {o.note && <p className="mt-1 rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs text-amber-950">“{o.note}”</p>}
                 </div>
               </div>
 
-              {/* Order items + Payment status */}
-              <div className="space-y-2 rounded-2xl bg-black/[0.03] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Order items</p>
-                <p className="text-sm font-semibold">
-                  {o.order_items?.map((i) => `${i.qty}× ${i.name}`).join(", ")}
-                  {o.note && <span className="mt-1 block text-xs font-normal text-muted">“{o.note}”</span>}
-                </p>
-                <div className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold",
-                  due ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-800")}>
-                  {due ? <><Banknote size={15} />Collect {T.pay.method[o.payment]}: {inr(o.total)}</> : <><CheckCircle2 size={15} />Paid online — nothing to collect</>}
-                </div>
+              <div className="flex flex-wrap gap-2">
+                <a href={telHref(o.customer_phone)}><Button size="sm" variant="outline" className="rounded-full"><Phone size={14} />{showPhone(o.customer_phone)}</Button></a>
+                <a href={mapsHref(o)} target="_blank" rel="noreferrer"><Button size="sm" variant="outline" className="rounded-full"><MapPin size={14} />{T.run.map}</Button></a>
+                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setTracking(o)}><Route size={14} />{T.run.track}</Button>
               </div>
 
-              {/* Action buttons */}
-              <div className="space-y-2">
-                {isReadyPhase && (
-                  <Button size="lg" className="h-12 w-full rounded-2xl text-base" disabled={busy} onClick={() => markPickedUp(o)}>
-                    {T.run.markPickedUp}
+              {isReadyPhase && (
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    aria-label={T.run.track}
+                    onClick={() => setTracking(o)}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-ink/70 hover:bg-black/[0.03]"
+                  >
+                    <Route size={18} />
+                  </button>
+                  <Button className="h-12 flex-1 rounded-full text-sm font-bold" disabled={busy} onClick={() => markPickedUp(o)}>
+                    Accept & pick up
                   </Button>
-                )}
-                {o.status === "picked_up" && (
-                  <Button size="lg" className="h-12 w-full rounded-2xl text-base" disabled={busy} onClick={() => markOutForDelivery(o)}>
-                    <Truck size={18} />{T.run.outForDelivery}
-                  </Button>
-                )}
-                {o.status === "out_for_delivery" && (
-                  <div className="grid grid-cols-[1fr_2fr] gap-2">
-                    <Button size="lg" variant="outline" className="h-12 rounded-2xl border-red-300 text-red-700" disabled={busy} onClick={() => setFailing(o)}>
-                      <XCircle size={17} />{T.run.notDelivered}
-                    </Button>
-                    <Button size="lg" className="h-12 rounded-2xl text-base" disabled={busy} onClick={() => setPaying({ order: o, mode: "deliver" })}>
-                      <CheckCircle2 size={18} />{T.run.delivered}
+                </div>
+              )}
+
+              {o.status === "picked_up" && (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      aria-label={T.run.notDelivered}
+                      disabled={busy}
+                      onClick={() => setFailing(o)}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-red-700 hover:bg-red-50"
+                    >
+                      <X size={18} />
+                    </button>
+                    <Button className="h-12 flex-1 rounded-full text-sm font-bold" disabled={busy} onClick={() => markOutForDelivery(o)}>
+                      <Truck size={17} />{T.run.outForDelivery}
                     </Button>
                   </div>
-                )}
-                <button type="button" onClick={() => setTracking(o)} className="w-full text-center text-xs font-semibold text-muted hover:text-ink">
-                  <Route size={13} className="mr-1 inline" />{T.run.track}
-                </button>
-              </div>
-            </Card>
+                  <Button variant="success" className="h-11 w-full rounded-full text-sm font-bold" disabled={busy} onClick={() => setPaying({ order: o, mode: "deliver" })}>
+                    <CheckCircle2 size={17} />{T.run.delivered}
+                  </Button>
+                </div>
+              )}
+
+              {o.status === "out_for_delivery" && (
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    aria-label={T.run.notDelivered}
+                    disabled={busy}
+                    onClick={() => setFailing(o)}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-red-700 hover:bg-red-50"
+                  >
+                    <X size={18} />
+                  </button>
+                  <Button variant="success" className="h-12 flex-1 rounded-full text-sm font-bold" disabled={busy} onClick={() => setPaying({ order: o, mode: "deliver" })}>
+                    <CheckCircle2 size={17} />{T.run.delivered}
+                  </Button>
+                </div>
+              )}
+            </div>
           );
         })}
-        {!activeOrders.length && (
-          <Card className="flex flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-50">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl text-white shadow-soft">🎉</div>
-            </div>
-            <p className="mt-4 text-base font-extrabold">{T.run.allDone}</p>
-          </Card>
-        )}
+        {!activeOrders.length && <Empty emoji="🎉" title={T.run.allDone} />}
       </section>
 
       {finished.length > 0 && (
-        <details open={!activeOrders.length} className="group rounded-2xl border border-black/[0.06] bg-white shadow-card">
+        <details open={!activeOrders.length} className="group rounded-3xl border border-black/[0.06] bg-white shadow-card">
           <summary className="flex cursor-pointer list-none items-center justify-between p-4 font-extrabold [&::-webkit-details-marker]:hidden">
             {T.run.finished}<span className="text-sm text-muted">{finished.length}</span>
           </summary>
@@ -403,9 +395,9 @@ export default function DeliveryRun() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setTracking(o)}><Route size={14} />{T.run.track}</Button>
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setTracking(o)}><Route size={14} />{T.run.track}</Button>
                   {o.status === "delivered" && !o.cash_settled && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => setPaying({ order: o, mode: "edit" })}>
+                    <Button size="sm" variant="outline" className="rounded-full" disabled={busy} onClick={() => setPaying({ order: o, mode: "edit" })}>
                       <Wallet size={14} />{T.run.updatePayment}
                     </Button>
                   )}
@@ -444,26 +436,23 @@ export default function DeliveryRun() {
   );
 }
 
-const TRACK_STAGES = [
-  { key: "ready", label: T.orders.step.ready },
-  { key: "picked_up", label: T.orders.step.picked_up },
-  { key: "out_for_delivery", label: T.orders.step.out_for_delivery },
-  { key: "delivered", label: T.orders.step.delivered },
-] as const;
-
-function MiniTrack({ status }: { status: OrderStatus }) {
-  const effective = READY_PHASE.includes(status) ? "ready" : status;
-  const idx = TRACK_STAGES.findIndex((s) => s.key === effective);
-  if (idx < 0) return null;
+function StatusRing({ pct, onClick }: { pct: number; onClick: () => void }) {
+  const r = 18;
+  const c = 2 * Math.PI * r;
+  const dash = c - (pct / 100) * c;
   return (
-    <div className="grid grid-cols-4 gap-1.5 pt-0.5">
-      {TRACK_STAGES.map((s, i) => (
-        <div key={s.key} className="space-y-1">
-          <div className={cn("h-1.5 rounded-full", i <= idx ? "bg-brand" : "bg-black/10")} />
-          <p className={cn("text-[10px] font-bold leading-tight", i <= idx ? "text-brand" : "text-muted")}>{s.label}</p>
-        </div>
-      ))}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={T.run.track}
+      className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full hover:bg-black/[0.03]"
+    >
+      <svg className="h-12 w-12 -rotate-90" viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-black/10" />
+        <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray={c} strokeDashoffset={dash} strokeLinecap="round" className="text-brand" />
+      </svg>
+      <Clock size={16} className="absolute text-brand" />
+    </button>
   );
 }
 
@@ -532,7 +521,7 @@ function PaySheet({ o, mode, upiId, upiName, busy, onClose, onDone }: {
         </div>
         {via === "upi" && upiId && <UpiPay compact upiId={upiId} name={upiName} amount={Number(amount) || Number(o.total)} note={`kadiveetta order ${o.order_no}`} />}
         {needsAmount && <label className="block"><span className="mb-1 block text-sm font-semibold">{T.run.amount}</span><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} /></label>}
-        <Button variant="success" size="lg" className="h-14 w-full text-base" disabled={busy || (needsAmount && amount === "")} onClick={() => onDone(via, needsAmount ? Number(amount) : null)}>
+        <Button variant="success" size="lg" className="h-14 w-full rounded-full text-base" disabled={busy || (needsAmount && amount === "")} onClick={() => onDone(via, needsAmount ? Number(amount) : null)}>
           <CheckCircle2 size={20} />{mode === "edit" ? T.run.updatePayment : T.run.delivered}
         </Button>
       </div>

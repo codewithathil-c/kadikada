@@ -77,11 +77,18 @@ export function PwaBanners() {
         action={
           <div className="space-y-2">
             <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>
-            {showSteps && (
+            {ios && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-black/70">
+                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">1. Tap Install</span>
+                <span>→</span>
+                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">2. + Add to Home Screen</span>
+                <span>→</span>
+                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">3. Tap Add</span>
+              </div>
+            )}
+            {showSteps && !ios && (
               <p className="rounded-xl bg-black/[0.04] p-2.5 text-xs text-black/75">
-                {ios
-                  ? "1. Tap the Share button (□↑) in Safari.\n2. Scroll down and tap “Add to Home Screen”."
-                  : "Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”."}
+                Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.
               </p>
             )}
           </div>

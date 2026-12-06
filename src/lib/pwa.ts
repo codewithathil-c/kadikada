@@ -11,6 +11,18 @@ export function initPwa() {
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e as InstallEvent; emit(); });
   window.addEventListener("appinstalled", () => { deferred = null; installed = true; emit(); });
 
+  if ("getInstalledRelatedApps" in navigator) {
+    (navigator as Navigator & { getInstalledRelatedApps: () => Promise<unknown[]> })
+      .getInstalledRelatedApps()
+      .then((apps) => {
+        if (Array.isArray(apps) && apps.length > 0) {
+          installed = true;
+          emit();
+        }
+      })
+      .catch(() => {});
+  }
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
     // tapping a notification asks the open app to go to that screen (without reloading)
@@ -26,9 +38,10 @@ export function initPwa() {
 
 export function useInstall() {
   const canInstall = useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, () => deferred !== null);
+  const isInstalled = useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, () => installed);
   return {
     canInstall,
-    installed,
+    installed: isInstalled,
     install: async (): Promise<boolean> => {
       if (!deferred) return false;
       try {

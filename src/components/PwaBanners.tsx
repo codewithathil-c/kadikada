@@ -41,6 +41,7 @@ export function PwaBanners() {
 
   if (!standalone && !installed && installVisible) {
     const ios = isIOS();
+    const desktop = !ios && !/android/i.test(navigator.userAgent);
     const text = canInstall
       ? T.pwa.installText
       : ios
@@ -79,7 +80,9 @@ export function PwaBanners() {
                   </>
                 ) : (
                   <p className="rounded-xl bg-black/[0.04] p-2.5 text-xs text-black/75">
-                    Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.
+                    {desktop
+                      ? "Click the Install icon (⊕) in your browser's address bar, or open ⋮ Menu → Cast, save, and share → Install لُقْمَة."
+                      : "Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”."}
                   </p>
                 )}
               </div>
@@ -92,9 +95,14 @@ export function PwaBanners() {
   }
   if (state === "off" && typeof Notification !== "undefined" && Notification.permission === "default" && !dismissed("kadiveetta.alertsDismissed", 3)) {
     return (
-      <Banner icon={<BellRing size={22} />} title={T.push.bannerTitle} text={T.push.bannerText}
+      <Banner
+        className="fixed inset-x-4 bottom-[5.25rem] z-40 flex items-start gap-3 rounded-2xl border border-brand/30 bg-brand-50 p-3.5 shadow-lg md:bottom-6 md:left-auto md:right-6 md:w-[26rem]"
+        icon={<BellRing size={22} />}
+        title={T.push.bannerTitle}
+        text={T.push.bannerText}
         action={<Button size="sm" disabled={busy} onClick={async () => { await run(enablePush, T.push.on); refresh(); }}>{T.push.turnOn}</Button>}
-        onClose={() => { dismiss("kadiveetta.alertsDismissed"); force((n) => n + 1); }} />
+        onClose={() => { dismiss("kadiveetta.alertsDismissed"); force((n) => n + 1); }}
+      />
     );
   }
   return null;

@@ -7,6 +7,7 @@ import { CartProvider, useCart } from "@/lib/cart";
 import { NotificationsProvider } from "@/lib/notifications";
 import { configured } from "@/lib/supabase";
 import { Loading, ToastProvider } from "@/components/ui/kit";
+import { PwaBanners } from "@/components/PwaBanners";
 import { Layout, type NavItem } from "@/components/Layout";
 import { T } from "@/lib/strings";
 import Setup from "@/pages/Setup";
@@ -205,6 +206,7 @@ export default function App() {
                 <RouteErrorBoundary>
                   <Suspense fallback={<Loading />}><AppRoutes /></Suspense>
                 </RouteErrorBoundary>
+                <PwaBanners />
               </NotificationsProvider>
             </CartProvider>
           </ShopProvider>

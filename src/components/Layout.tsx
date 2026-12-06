@@ -3,7 +3,6 @@ import { ArrowRight, Bell, Bike, ChevronLeft, LogOut, MapPin, type LucideIcon } 
 import { useAuth } from "@/lib/auth";
 import { useNotifications } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
-import { PwaBanners } from "@/components/PwaBanners";
 import { Avatar } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/strings";
@@ -118,7 +117,6 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
         ))}
         <main className={cn("mx-auto w-full flex-1 px-4 pb-4 pt-4 md:px-8", customer ? "max-w-6xl md:pb-12" : "max-w-5xl")}>
           {profile?.blocked && <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
-          <PwaBanners />
           <Outlet />
         </main>
         {customer && <DesktopFooter signedIn={!!session} />}

@@ -95,6 +95,15 @@ export default function Menu() {
 
   const clear = () => { setQ(""); setCat("all"); setDiet("all"); setFavsOnly(false); setCap(0); setSort("rec"); };
   const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />;
+  const featuredCard = (i: FoodItem) => <DishCard key={i.id} featured item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => setOpen(i)} onSet={(n) => cart.set(i.id, n)} />;
+  const renderFeed = (items: FoodItem[]) => (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{items.slice(0, 4).map(card)}</div>
+      {items.length > 4 && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{items.slice(4).map(featuredCard)}</div>
+      )}
+    </div>
+  );
   const reorder = () => {
     const l: Record<string, number> = {};
     last.data?.order_items.forEach((i) => { const it = i.item_id ? byId.get(i.item_id) : undefined; if (it && it.qty > 0) l[it.id] = Math.min(i.qty, it.qty); });
@@ -170,21 +179,16 @@ export default function Menu() {
           {browsing ? (
             <section>
               <div className="mb-3 flex items-center justify-between"><h2 className="text-xl font-extrabold tracking-tight">{query ? T.home.results(filtered.length) : `${catName && cat !== "all" ? catName : T.home.allSnacks} · ${filtered.length}`}</h2><button className="text-sm font-bold text-brand" onClick={clear}>{T.home.clearFilters}</button></div>
-              {filtered.length === 0 ? <Empty emoji="🔍" title={T.home.noMatch} hint={T.menu.noMatchHint} /> : <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{filtered.map(card)}</div>}
+              {filtered.length === 0 ? <Empty emoji="🔍" title={T.home.noMatch} hint={T.menu.noMatchHint} /> : renderFeed(filtered)}
             </section>
           ) : (
             <>
               {last.data && last.data.order_items.some((i) => i.item_id && byId.has(i.item_id)) ? (
                 <PromoCard title={T.home.reorderTitle} text={last.data.order_items.map((i) => `${i.qty}× ${i.name}`).join(", ")} cta={T.home.reorder} onCta={reorder} />
               ) : <PromoCard title={T.home.saveTitle} text={T.home.saveText} cta={T.home.saveCta} onCta={() => nav("/favourites")} />}
-              <section id="all-snacks" className="scroll-mt-4 space-y-6">
+              <section id="all-snacks" className="scroll-mt-4 space-y-4">
                 <SectionHead title={T.home.allSnacks} />
-                {sections.map((s) => (
-                  <div key={s.id}>
-                    <div className="mb-3 flex items-baseline justify-between"><h3 className="text-base font-extrabold">{s.name}</h3><span className="text-xs font-medium text-muted">{T.menu.count(s.items.length)}</span></div>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{s.items.map(card)}</div>
-                  </div>
-                ))}
+                {renderFeed(data)}
               </section>
             </>
           )}

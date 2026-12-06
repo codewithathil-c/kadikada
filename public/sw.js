@@ -1,6 +1,6 @@
 /* kadiveetta service worker: offline fallback, asset caching, web push.
    Bump VERSION when this file's caching logic changes. API calls (Supabase) and map tiles are never cached. */
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `kadiveetta-${VERSION}`;
 const PRECACHE = ["/offline.html", "/icon-192.png", "/icon.svg"];
 
@@ -22,15 +22,6 @@ self.addEventListener("fetch", (e) => {
 
   if (req.mode === "navigate") {                                              // pages: always fresh, offline page as fallback
     e.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
-    return;
-  }
-  if (url.pathname.startsWith("/assets/")) {                                  // hashed build files never change: cache-first
-    e.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-        return res;
-      })),
-    );
   }
 });
 

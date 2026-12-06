@@ -29,11 +29,18 @@ export function useInstall() {
   return {
     canInstall,
     installed,
-    install: async () => {
-      if (!deferred) return;
-      await deferred.prompt();
-      await deferred.userChoice.catch(() => {});
-      deferred = null; emit();
+    install: async (): Promise<boolean> => {
+      if (!deferred) return false;
+      try {
+        await deferred.prompt();
+        const choice = await deferred.userChoice.catch(() => ({ outcome: "dismissed" }));
+        return choice.outcome === "accepted";
+      } catch {
+        return false;
+      } finally {
+        deferred = null;
+        emit();
+      }
     },
   };
 }

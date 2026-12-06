@@ -23,35 +23,59 @@ function Banner({ icon, title, text, action, onClose, className }: { icon: React
 
 /** Shown at the top of every screen: first "install the app" (for 10s on every reload), then "turn on alerts". */
 export function PwaBanners() {
-  const { canInstall, install } = useInstall();
+  const { canInstall, installed, install } = useInstall();
   const { state, refresh } = usePushState();
   const { run, busy } = useAction();
   const [, force] = useState(0);
   const [standalone, setStandalone] = useState(true);
   const [installVisible, setInstallVisible] = useState(true);
+  const [showSteps, setShowSteps] = useState(false);
 
   useEffect(() => {
     const isApp = isStandalone();
     setStandalone(isApp);
-    if (isApp) return;
-    setInstallVisible(true);
+    if (isApp || showSteps) return;
     const t = setTimeout(() => setInstallVisible(false), 10000);
     return () => clearTimeout(t);
-  }, []);
+  }, [showSteps]);
 
-  if (!standalone && installVisible) {
+  if (!standalone && !installed && installVisible) {
+    const ios = isIOS();
     const text = canInstall
       ? T.pwa.installText
-      : isIOS()
+      : ios
         ? T.pwa.iosInstallText
-        : "Open your browser menu and tap “Install app” or “Add to Home screen”.";
+        : "Add لُقْمَة to your home screen for one-tap ordering.";
+
+    const onInstallClick = async () => {
+      if (canInstall) {
+        const accepted = await install();
+        if (accepted) {
+          setInstallVisible(false);
+          return;
+        }
+      }
+      setShowSteps((s) => !s);
+    };
+
     return (
       <Banner
         className="fixed inset-x-4 bottom-[5.25rem] z-50 flex items-start gap-3 rounded-2xl border border-brand/30 bg-white p-3.5 shadow-xl md:bottom-6 md:left-auto md:right-6 md:w-[26rem]"
         icon={<Download size={22} />}
         title={T.pwa.installTitle}
         text={text}
-        action={canInstall ? <Button size="sm" onClick={install}>{T.pwa.installButton}</Button> : undefined}
+        action={
+          <div className="space-y-2">
+            <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>
+            {showSteps && (
+              <p className="rounded-xl bg-black/[0.04] p-2.5 text-xs text-black/75">
+                {ios
+                  ? "1. Tap the Share button (□↑) in Safari.\n2. Scroll down and tap “Add to Home Screen”."
+                  : "Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”."}
+              </p>
+            )}
+          </div>
+        }
         onClose={() => setInstallVisible(false)}
       />
     );

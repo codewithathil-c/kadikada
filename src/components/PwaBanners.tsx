@@ -55,16 +55,6 @@ export function PwaBanners() {
           return;
         }
       }
-      if (ios && typeof navigator.share === "function") {
-        setShowSteps(true);
-        try {
-          await navigator.share({ title: T.app.name, url: window.location.origin });
-          return;
-        } catch {
-          // User cancelled or share unavailable; keep instructions visible
-          return;
-        }
-      }
       setShowSteps((s) => !s);
     };
 
@@ -76,20 +66,25 @@ export function PwaBanners() {
         text={text}
         action={
           <div className="space-y-2">
-            <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>
+            {canInstall && <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>}
             {ios && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-black/70">
-                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">1. Tap Install</span>
+                <span className="rounded-md bg-black/[0.05] px-2 py-0.5">1. Tap Share (□↑)</span>
                 <span>→</span>
                 <span className="rounded-md bg-black/[0.05] px-2 py-0.5">2. + Add to Home Screen</span>
                 <span>→</span>
                 <span className="rounded-md bg-black/[0.05] px-2 py-0.5">3. Tap Add</span>
               </div>
             )}
-            {showSteps && !ios && (
-              <p className="rounded-xl bg-black/[0.04] p-2.5 text-xs text-black/75">
-                Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.
-              </p>
+            {!canInstall && !ios && (
+              <>
+                <Button size="sm" onClick={onInstallClick}>{T.pwa.installButton}</Button>
+                {showSteps && (
+                  <p className="rounded-xl bg-black/[0.04] p-2.5 text-xs text-black/75">
+                    Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.
+                  </p>
+                )}
+              </>
             )}
           </div>
         }

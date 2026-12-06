@@ -157,7 +157,7 @@ const en = {
   },
   pwa: {
     installTitle: "Install لُقْمَة", installText: "Add it to your home screen for one-tap ordering.", installButton: "Install",
-    iosInstallText: "Tap Install below, then choose “Add to Home Screen”.", dismiss: "Not now",
+    iosInstallText: "Tap the Share icon (□↑) in your browser bar, then “Add to Home Screen”.", dismiss: "Not now",
   },
   push: {
     title: "Phone alerts", subtitle: "Get a sound and a pop-up for new orders and updates, even when the app is closed.",

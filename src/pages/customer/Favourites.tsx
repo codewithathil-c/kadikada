@@ -84,9 +84,9 @@ export default function Favourites() {
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {([
             { id: "all", label: `All (${counts.all})` },
-            { id: "trending", label: `🔥 Trending (${counts.trending})` },
-            { id: "veg", label: `🌿 Veg (${counts.veg})` },
-            { id: "non_veg", label: `🍗 Non-Veg (${counts.non_veg})` },
+            { id: "trending", label: `Trending (${counts.trending})` },
+            { id: "veg", label: `Veg (${counts.veg})` },
+            { id: "non_veg", label: `Non-Veg (${counts.non_veg})` },
           ] as const).map((tab) => (
             <button
               key={tab.id}

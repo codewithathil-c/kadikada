@@ -292,7 +292,7 @@ function Success({ p, pay }: { p: Placed; pay: PayMethod }) {
           </Link>
         </div>
       </div>
-      {pay === "upi_now" && settings?.upi_id && (<><UpiPay upiId={settings.upi_id} name={settings.upi_name} amount={Number(p.total)} note={`kadiveetta order ${p.order_no}`} /><p className="text-xs text-muted">{T.checkout.payLater}</p></>)}
+      {pay === "upi_now" && settings?.upi_id && (<><UpiPay upiId={settings.upi_id} name={settings.upi_name} amount={Number(p.total)} note={`لُقْمَة order ${p.order_no}`} /><p className="text-xs text-muted">{T.checkout.payLater}</p></>)}
       {!session && <p className="text-xs text-muted">{T.orders.saveLink}</p>}
     </div>
   );

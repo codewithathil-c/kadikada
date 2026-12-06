@@ -53,7 +53,7 @@ function InstallCard() {
         <p className="mt-2.5 rounded-xl bg-black/[0.04] p-2.5 text-xs text-muted">
           {isIOS()
             ? T.pwa.iosInstallText
-            : "In Chrome/Edge: click the Install icon in the address bar (or ⋮ menu → Cast, save, and share → Install kadiveetta). If it says Uninstall, the app is already installed!"}
+            : "In Chrome/Edge: click the Install icon in the address bar (or ⋮ menu → Cast, save, and share → Install لُقْمَة). If it says Uninstall, the app is already installed!"}
         </p>
       )}
     </Card>

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Bell, Bike, ChevronLeft, LogOut, MapPin, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, Bike, ChevronLeft, LogOut, MapPin, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useNotifications } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
@@ -28,7 +28,7 @@ export function BellLink({ className }: { className?: string }) {
 
 export const Logo = ({ className, light }: { className?: string; light?: boolean }) => (
   <span className={cn("flex items-center gap-2", className)}>
-    <span aria-hidden className={cn("flex h-8 w-8 items-center justify-center rounded-xl text-base shadow-sm", light ? "bg-white/20 text-white" : "bg-brand text-white")}>🍠</span>
+    <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl bg-white object-contain p-0.5 shadow-sm" />
     <span className={cn("text-xl font-extrabold tracking-tight", light ? "text-white" : "text-brand")}>{T.app.name}</span>
   </span>
 );
@@ -175,9 +175,8 @@ function DesktopFooter({ signedIn }: { signedIn: boolean }) {
       <div className="mx-auto max-w-6xl px-8 py-12">
         <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-10">
           <div className="space-y-3">
-            <Link to="/" className="inline-flex items-center gap-2 text-brand">
-              <UtensilsCrossed size={22} strokeWidth={2.4} />
-              <span className="text-xl font-extrabold tracking-tight">{T.app.name}</span>
+            <Link to="/" aria-label={T.app.name} className="inline-flex items-center">
+              <img src="/logo.png" alt={T.app.name} className="h-12 w-12 rounded-xl bg-white object-contain p-0.5 shadow-xs" />
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-black/60">{T.app.tagline}. Freshly prepared by home kitchens around you.</p>
             <p className="inline-flex items-center gap-1.5 text-sm text-black/60">

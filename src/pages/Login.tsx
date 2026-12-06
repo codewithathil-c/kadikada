@@ -114,7 +114,7 @@ export default function Login() {
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex justify-around px-6 pt-5 text-3xl opacity-60"><span className="-rotate-12">🥜</span><span className="rotate-6">🍌</span><span className="-rotate-6">🥚</span><span className="rotate-12">🍵</span></div>
       <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-5">
       <div className="text-center">
-        <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-3xl bg-brand text-5xl shadow-float">🍠</div>
+        <img src="/logo.png" alt={T.app.name} className="mx-auto mb-3 h-24 w-24 rounded-3xl bg-white object-contain p-1.5 shadow-float" />
         <h1 className="text-3xl font-extrabold tracking-tight text-brand">{T.app.name}</h1>
         <p className="mt-1 text-lg font-bold leading-snug">{T.auth.headline}</p>
         <p className="text-sm text-muted">{T.auth.subline}</p>

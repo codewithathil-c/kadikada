@@ -54,7 +54,9 @@ export function HomeHeader({
 
       <div className="relative mx-auto max-w-6xl px-5 pt-6 md:px-8 md:pt-8">
         <nav className="mb-6 hidden items-center justify-between md:flex" aria-label="Primary">
-          <Link to="/" className="text-2xl font-bold tracking-tight">{T.app.name}</Link>
+          <Link to="/" aria-label={T.app.name} className="flex items-center">
+            <img src="/logo.png" alt={T.app.name} className="h-10 w-10 rounded-xl bg-white object-contain p-0.5 shadow-xs" />
+          </Link>
           <div className="flex gap-8">
             {desktopLinks.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) =>

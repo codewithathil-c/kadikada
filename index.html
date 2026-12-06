@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>kadiveetta – evening snacks from home kitchens</title>
+    <title>لُقْمَة – evening snacks from home kitchens</title>
     <meta name="description" content="Order fresh home-made evening snacks, delivered to your door." />
     <meta name="theme-color" content="#e84225" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="/logo.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="kadiveetta" />
+    <meta name="apple-mobile-web-app-title" content="لُقْمَة" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="apple-touch-startup-image" href="/splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
@@ -30,13 +30,12 @@
       /* splash shown while the app code loads (the app replaces it) */
       #boot { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
               background: #e84225; font-family: system-ui, sans-serif; color: #ffffff; }
-      #boot .logo { font-size: 72px; line-height: 1; animation: pulse 1.4s ease-in-out infinite; }
-      #boot b { font-size: 28px; font-weight: 800; }
+      #boot .logo { width: 96px; height: 96px; border-radius: 24px; background: #ffffff; padding: 6px; object-fit: contain; animation: pulse 1.4s ease-in-out infinite; }
       @keyframes pulse { 50% { transform: scale(1.08); } }
     </style>
   </head>
   <body>
-    <div id="root"><div id="boot"><div class="logo">🍠</div><b>kadiveetta</b></div></div>
+    <div id="root"><div id="boot"><img class="logo" src="/logo.png" alt="لُقْمَة" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

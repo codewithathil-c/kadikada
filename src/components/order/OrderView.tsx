@@ -76,7 +76,7 @@ export function OrderView({ data, onCancel }: { data: OrderData; onCancel: (reas
         </Card>
       )}
 
-      {upiDue && <UpiPay upiId={settings!.upi_id!} name={settings!.upi_name} amount={Number(o.total)} note={`kadiveetta order ${o.order_no}`} />}
+      {upiDue && <UpiPay upiId={settings!.upi_id!} name={settings!.upi_name} amount={Number(o.total)} note={`لُقْمَة order ${o.order_no}`} />}
 
       <Card className="space-y-2.5 p-4">
         <h2 className="font-extrabold">{T.orders.summary}</h2>

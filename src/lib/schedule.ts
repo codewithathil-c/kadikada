@@ -54,4 +54,4 @@ export const dayName = (ymd: string, labels: { today: string; tomorrow: string }
 
 export const waLink = (phone: string | null | undefined, text: string) => `https://wa.me/${phone ? "91" + phone : ""}?text=${encodeURIComponent(text)}`;
 export const upiUri = (o: { pa: string; pn?: string | null; am: number; tn: string }) =>
-  `upi://pay?pa=${encodeURIComponent(o.pa)}&pn=${encodeURIComponent(o.pn || "kadiveetta")}&am=${o.am.toFixed(2)}&cu=INR&tn=${encodeURIComponent(o.tn)}`;
+  `upi://pay?pa=${encodeURIComponent(o.pa)}&pn=${encodeURIComponent(o.pn || "لُقْمَة")}&am=${o.am.toFixed(2)}&cu=INR&tn=${encodeURIComponent(o.tn)}`;

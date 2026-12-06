@@ -23,7 +23,7 @@ export default function AdminReport() {
   const { data, loading, error, reload } = useData(async () => unwrap(await supabase.rpc("daily_report", { p_date: date })) as Report, [date], ["orders"]);
   const total = data ? Object.values(data.by_status).reduce((a, b) => a + (b ?? 0), 0) : 0;
   const share = data && [
-    `kadiveetta · ${fmtDay(date)}`, `${T.report.booked}: ${inr(data.booked)}`, `${T.report.sales}: ${inr(data.sales)}`,
+    `لُقْمَة · ${fmtDay(date)}`, `${T.report.booked}: ${inr(data.booked)}`, `${T.report.sales}: ${inr(data.sales)}`,
     `${T.report.cash}: ${inr(data.cash)} · ${T.report.upi}: ${inr(data.upi)}`, data.unpaid ? `${T.report.unpaid}: ${inr(data.unpaid)}` : "",
     "", ...data.items.map((i) => `${i.qty}× ${i.name}`), "", ...data.makers.map((m) => `${m.name}: ${m.pieces} · ${inr(m.value)}`),
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");

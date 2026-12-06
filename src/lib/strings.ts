@@ -5,7 +5,7 @@ import { ml } from "./strings.ml";
  * on top when the user picks Malayalam; anything not translated falls back to English.
  */
 const en = {
-  app: { name: "kadiveetta", tagline: "Evening snacks from home kitchens" },
+  app: { name: "لُقْمَة", tagline: "Evening snacks from home kitchens" },
   common: {
     loading: "Loading…", save: "Save", saved: "Saved", cancel: "Cancel", close: "Close", edit: "Edit", delete: "Delete", add: "Add",
     search: "Search", confirm: "Confirm", retry: "Retry", call: "Call", openMaps: "Open in Google Maps", all: "All", today: "Today",
@@ -156,7 +156,7 @@ const en = {
     doneToday: "Delivered today", cashToday: "Cash collected today", deliveries: "deliveries", toHandOver: "to hand over", settled: "Settled ✓", noHistory: "No deliveries yet",
   },
   pwa: {
-    installTitle: "Install kadiveetta", installText: "Add it to your home screen for one-tap ordering.", installButton: "Install",
+    installTitle: "Install لُقْمَة", installText: "Add it to your home screen for one-tap ordering.", installButton: "Install",
     iosInstallText: "To install: tap the Share button, then “Add to Home Screen”.", dismiss: "Not now",
   },
   push: {
@@ -165,7 +165,7 @@ const en = {
     testSent: "Test sent. Close or minimise the app and it should arrive in a few seconds.", turnedOff: "Alerts turned off for this phone.",
     bannerTitle: "Never miss an update", bannerText: "Turn on alerts to hear about orders even when the app is closed.",
     denied: "Alerts are blocked in your browser. Open the site settings for this app, allow Notifications, then come back.",
-    needsInstall: "On iPhone, alerts only work after you install the app: tap Share, choose “Add to Home Screen”, open kadiveetta from your home screen, then turn alerts on here.",
+    needsInstall: "On iPhone, alerts only work after you install the app: tap Share, choose “Add to Home Screen”, open لُقْمَة from your home screen, then turn alerts on here.",
     unsupported: "This browser can't show phone alerts. Try Chrome on Android, or install the app.",
     notConfigured: "Phone alerts aren't switched on for this shop yet. (Owner: set VITE_VAPID_PUBLIC_KEY in Vercel and redeploy.)",
     errDenied: "Notifications are blocked for this site. Allow them in your browser settings and try again.",

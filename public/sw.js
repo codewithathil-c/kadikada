@@ -29,7 +29,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
-  const title = d.title || "kadiveetta";
+  const title = d.title || "لُقْمَة";
   e.waitUntil((async () => {
     // If the app is open and visible the in-app alert already shows it: don't double up.
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bell, Calendar, CheckCircle2, ChefHat, ChevronRight, Clock, History, RotateCw, XCircle } from "lucide-react";
+import { Bell, Calendar, CheckCircle2, ChevronRight, Clock, History, RotateCw, XCircle } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
@@ -48,9 +48,7 @@ function OrdersHeader() {
       <div className="relative mx-auto max-w-6xl px-5 pt-4 md:px-8 md:pt-6">
         <nav className="mb-4 hidden items-center justify-between md:flex" aria-label="Primary">
           <Link to="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-            <span className="grid h-9 w-9 place-items-center rounded-full border border-white/50 bg-white/15">
-              <ChefHat size={18} />
-            </span>
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5 shadow-xs" />
             <span>{T.app.name}</span>
           </Link>
           <div className="flex items-center gap-7">
@@ -86,9 +84,7 @@ function OrdersHeader() {
 
         <div className="flex items-center justify-between md:hidden">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-full border border-white/55 bg-white/15 shadow-xs">
-              <ChefHat size={18} strokeWidth={2.2} />
-            </span>
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5 shadow-xs" />
             <span className="text-xl font-extrabold tracking-tight">{T.app.name}</span>
           </Link>
           <Link

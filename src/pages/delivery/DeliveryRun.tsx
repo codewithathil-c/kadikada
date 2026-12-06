@@ -519,7 +519,7 @@ function PaySheet({ o, mode, upiId, upiName, busy, onClose, onDone }: {
             </button>
           ))}
         </div>
-        {via === "upi" && upiId && <UpiPay compact upiId={upiId} name={upiName} amount={Number(amount) || Number(o.total)} note={`kadiveetta order ${o.order_no}`} />}
+        {via === "upi" && upiId && <UpiPay compact upiId={upiId} name={upiName} amount={Number(amount) || Number(o.total)} note={`لُقْمَة order ${o.order_no}`} />}
         {needsAmount && <label className="block"><span className="mb-1 block text-sm font-semibold">{T.run.amount}</span><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} /></label>}
         <Button variant="success" size="lg" className="h-14 w-full rounded-full text-base" disabled={busy || (needsAmount && amount === "")} onClick={() => onDone(via, needsAmount ? Number(amount) : null)}>
           <CheckCircle2 size={20} />{mode === "edit" ? T.run.updatePayment : T.run.delivered}

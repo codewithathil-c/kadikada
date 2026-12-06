@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode } from "react";
+import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText, Wallet } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
@@ -93,9 +93,30 @@ function CustomerRoutes({ guest }: { guest?: boolean }) {
 
 function AppRoutes() {
   const { session, profile, role, loading, loadError, recovery, refresh, signOut } = useAuth();
+  const [guestBrowse, setGuestBrowse] = useState(() => {
+    try { return sessionStorage.getItem("kadiveetta.guestBrowse") === "1"; } catch { return false; }
+  });
   if (loading) return <Loading />;
-  // guests can browse, order and track without an account
-  if (!session) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<CustomerRoutes guest />} /></Routes>;
+  if (!session) {
+    const enterGuest = () => {
+      try { sessionStorage.setItem("kadiveetta.guestBrowse", "1"); } catch { /* private mode */ }
+      setGuestBrowse(true);
+    };
+    if (guestBrowse) {
+      return (
+        <Routes>
+          <Route path="/login" element={<Login onGuest={enterGuest} />} />
+          <Route path="*" element={<CustomerRoutes guest />} />
+        </Routes>
+      );
+    }
+    return (
+      <Routes>
+        <Route path="/track/:token" element={<Track />} />
+        <Route path="*" element={<Login onGuest={enterGuest} />} />
+      </Routes>
+    );
+  }
   if (recovery) return <ResetPassword />;
   if (loadError || !profile) return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6 text-center">

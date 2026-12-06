@@ -15,7 +15,10 @@ export const profileComplete = (p: { name: string | null; phone: string | null }
 export default function Onboarding() {
   const { profile, session, refresh, role } = useAuth();
   const authPhone = cleanPhone(session?.user.phone ?? "");
-  const [name, setName] = useState(profile?.name ?? "");
+  const [name, setName] = useState(() => {
+    if (profile?.name) return profile.name;
+    try { return localStorage.getItem("kadiveetta.pendingName") || ""; } catch { return ""; }
+  });
   const [phone, setPhone] = useState(profile?.phone || authPhone || "");
   const { run, busy } = useAction();
 

@@ -211,9 +211,8 @@ function DesktopFooter({ signedIn }: { signedIn: boolean }) {
           </div>
         </div>
 
-        <div className="mt-10 flex items-center justify-between border-t border-black/[0.07] pt-6 text-xs text-black/50">
+        <div className="mt-10 border-t border-black/[0.07] pt-6 text-xs text-black/50">
           <p>© {new Date().getFullYear()} {T.app.name}. All rights reserved.</p>
-          <p>Made for food lovers <span className="text-brand">♥</span></p>
         </div>
       </div>
     </footer>

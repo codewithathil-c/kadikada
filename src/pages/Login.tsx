@@ -146,48 +146,23 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
   const loading = busy === "form";
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#FFFBF7]">
-      {/* Top wavy orange header */}
-      {step === "name" ? (
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#FF8424] via-[#FF5412] to-[#E03D18] pb-14 pt-8 text-white">
-          <svg aria-hidden viewBox="0 0 1440 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full opacity-35">
-            <path d="M0,35 C320,130 640,-15 980,75 C1210,135 1350,70 1440,35 L1440,0 L0,0 Z" fill="#FFB347" />
-            <path d="M0,125 C340,55 720,175 1100,85 C1280,40 1375,85 1440,105 L1440,200 L0,200 Z" fill="#C82F0E" />
-          </svg>
-          <div className="relative mx-auto flex max-w-md items-center justify-center px-5">
-            <div className="flex items-center gap-2.5">
-              <img src="/logo.png" alt={T.app.name} className="h-12 w-12 rounded-full bg-white object-contain p-0.5 shadow-sm" />
-              <span className="text-2xl font-extrabold tracking-tight">{T.app.name}</span>
-            </div>
-          </div>
-          <svg aria-hidden viewBox="0 0 1440 64" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px h-9 w-full text-[#FFFBF7]">
-            <path d="M0,26 C320,66 640,-8 1020,38 C1220,62 1350,40 1440,18 L1440,64 L0,64 Z" fill="currentColor" />
-          </svg>
-        </div>
-      ) : (
-        <div className="relative">
-          <div className="relative h-14 overflow-hidden bg-gradient-to-r from-[#FF8424] via-[#FF5412] to-[#E03D18]">
-            <svg aria-hidden viewBox="0 0 1440 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px h-8 w-full text-[#FFFBF7]">
-              <path d="M0,20 C260,55 580,-5 960,34 C1180,56 1330,30 1440,12 L1440,60 L0,60 Z" fill="currentColor" />
-            </svg>
-          </div>
-          <div className="relative mx-auto flex max-w-md items-center justify-center px-5 pt-2">
+      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 pb-8 pt-6">
+        <div className="relative flex items-center justify-center">
+          {step === "auth" && (
             <button
               type="button"
               onClick={() => { setStep("name"); setError(null); setInfo(null); }}
               aria-label={T.common.back}
-              className="absolute left-5 flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand transition hover:bg-brand-100"
+              className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand transition hover:bg-brand-100"
             >
               <ArrowLeft size={18} />
             </button>
-            <div className="flex items-center gap-2.5">
-              <img src="/logo.png" alt={T.app.name} className="h-11 w-11 rounded-full bg-white object-contain p-0.5 shadow-xs" />
-              <span className="text-2xl font-extrabold tracking-tight text-brand">{T.app.name}</span>
-            </div>
+          )}
+          <div className="flex items-center gap-2.5">
+            <img src="/logo.png" alt={T.app.name} className="h-11 w-11 rounded-full bg-white object-contain p-0.5 shadow-xs" />
+            <span className="text-2xl font-extrabold tracking-tight text-brand">{T.app.name}</span>
           </div>
         </div>
-      )}
-
-      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 pb-8 pt-2">
         {step === "name" ? (
           <>
             <div className="text-center">

@@ -147,22 +147,18 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#FFFBF7]">
       <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 pb-8 pt-6">
-        <div className="relative flex items-center justify-center">
-          {step === "auth" && (
+        {step === "auth" && (
+          <div className="flex items-center">
             <button
               type="button"
               onClick={() => { setStep("name"); setError(null); setInfo(null); }}
               aria-label={T.common.back}
-              className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand transition hover:bg-brand-100"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand transition hover:bg-brand-100"
             >
               <ArrowLeft size={18} />
             </button>
-          )}
-          <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt={T.app.name} className="h-11 w-11 rounded-full bg-white object-contain p-0.5 shadow-xs" />
-            <span className="text-2xl font-extrabold tracking-tight text-brand">{T.app.name}</span>
           </div>
-        </div>
+        )}
         {step === "name" ? (
           <>
             <div className="text-center">

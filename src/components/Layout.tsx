@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronLeft, LogOut, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, Bike, ChevronLeft, LogOut, MapPin, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useNotifications } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
@@ -75,7 +75,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
         </aside>
       )}
 
-      <div className={cn("min-w-0 flex-1 md:pb-12", customer ? "pb-24" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]")}>
+      <div className={cn("min-w-0 flex-1", customer ? "flex min-h-dvh flex-col pb-24 md:pb-0" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12")}>
         <header className={cn("sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-md", hideHeader && "hidden")}>
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 md:px-8">
             {showBack ? (
@@ -122,11 +122,12 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
             </div>
           </div>
         </header>
-        <main className={cn("mx-auto px-4 pb-4 pt-4 md:px-8", customer ? "max-w-6xl" : "max-w-5xl")}>
+        <main className={cn("mx-auto w-full flex-1 px-4 pb-4 pt-4 md:px-8", customer ? "max-w-6xl md:pb-12" : "max-w-5xl")}>
           {profile?.blocked && <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-900">{T.cart.blocked}</div>}
           <PwaBanners />
           <Outlet />
         </main>
+        {customer && <DesktopFooter signedIn={!!session} />}
       </div>
 
       {customer ? (
@@ -165,5 +166,56 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
       </nav>
       )}
     </div>
+  );
+}
+
+function DesktopFooter({ signedIn }: { signedIn: boolean }) {
+  return (
+    <footer className="hidden border-t border-black/[0.06] bg-[#F7F8FA] md:block">
+      <div className="mx-auto max-w-6xl px-8 py-12">
+        <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-10">
+          <div className="space-y-3">
+            <Link to="/" className="inline-flex items-center gap-2 text-brand">
+              <UtensilsCrossed size={22} strokeWidth={2.4} />
+              <span className="text-xl font-extrabold tracking-tight">{T.app.name}</span>
+            </Link>
+            <p className="max-w-xs text-sm leading-relaxed text-black/60">{T.app.tagline}. Freshly prepared by home kitchens around you.</p>
+            <p className="inline-flex items-center gap-1.5 text-sm text-black/60">
+              <MapPin size={15} className="text-brand" />
+              Kerala, India
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-sm font-extrabold text-ink">Your next bite</h3>
+            <ul className="space-y-2.5 text-sm text-black/65">
+              <li><Link to="/" className="transition hover:text-brand">Explore snacks</Link></li>
+              <li><Link to="/favourites" className="transition hover:text-brand">Your favourites</Link></li>
+              <li><Link to="/cart" className="transition hover:text-brand">Your cart</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-sm font-extrabold text-ink">With {T.app.name}</h3>
+            <ul className="space-y-2.5 text-sm text-black/65">
+              <li><Link to={signedIn ? "/profile" : "/login"} className="transition hover:text-brand">My account</Link></li>
+              <li><Link to="/orders" className="transition hover:text-brand">My orders</Link></li>
+              <li>
+                <Link to={signedIn ? "/profile" : "/login"} className="inline-flex items-center gap-1.5 transition hover:text-brand">
+                  <Bike size={15} />
+                  <span>Delivery partners</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex items-center justify-between border-t border-black/[0.07] pt-6 text-xs text-black/50">
+          <p>© {new Date().getFullYear()} {T.app.name}. All rights reserved.</p>
+          <p>Made for food lovers <span className="text-brand">♥</span></p>
+        </div>
+      </div>
+    </footer>
   );
 }

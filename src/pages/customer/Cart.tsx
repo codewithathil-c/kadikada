@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Banknote, CalendarClock, CheckCircle2, Info, MapPin, MessageCircle, Phone, Plus, QrCode, Smartphone, StickyNote, User } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Banknote, Bike, Calendar, CalendarClock, CheckCircle2, ChevronRight, Clock, CreditCard, FileText, Info, MapPin, MessageCircle, Minus, Phone, Plus, QrCode, ShoppingBag, Smartphone, Trash2, User } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData, useTick } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
@@ -10,13 +10,12 @@ import { useShop } from "@/lib/shop";
 import { cleanPhone, inr, PHONE_RE, showPhone } from "@/lib/format";
 import { dayName, deliveryChoices, fmtLeft, nextDelivery, slotWindow, t12, todayAt, waLink, ymdIST } from "@/lib/schedule";
 import { saveOrder } from "@/lib/myorders";
-import { Empty, Field, Input, Loading, Select, Textarea, useAction } from "@/components/ui/kit";
+import { Empty, Field, Input, Loading, Select, Sheet, Textarea, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AddressForm } from "@/components/AddressForm";
 import { MapPin as PinPicker, type LatLng } from "@/components/MapPin";
 import { ItemPhoto, TagDot } from "@/components/ItemPhoto";
-import { QtyStepper } from "@/components/QtyStepper";
 import { StickyBar } from "@/components/StickyBar";
 import { UpiPay } from "@/components/UpiPay";
 import { T, dishName } from "@/lib/strings";
@@ -26,11 +25,21 @@ import type { Address, FoodItem, PayMethod } from "@/lib/types";
 function Section({ icon: Icon, title, children, action }: { icon: typeof MapPin; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <section className="space-y-2.5">
-      <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-base font-extrabold"><Icon size={18} className="text-brand" />{title}</h2>{action}</div>
+      <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-[15px] font-extrabold text-ink"><Icon size={18} className="text-brand" />{title}</h2>{action}</div>
       {children}
     </section>
   );
 }
+
+const fmtShortDate = (ymd: string) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+};
+
+const fmtWeekday = (ymd: string) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short" });
+};
 
 const GUEST_KEY = "kadiveetta.guest";
 type Guest = { name: string; phone: string; house: string; street: string; landmark: string; area_id: string };
@@ -40,6 +49,7 @@ const labels = () => ({ today: T.today.today, tomorrow: T.today.tomorrow });
 
 export default function Cart() {
   useTick(30000);
+  const nav = useNavigate();
   const { session, profile } = useAuth();
   const guest = !session;
   const { lines, set, clear } = useCart();
@@ -47,6 +57,9 @@ export default function Cart() {
   const [picked, setPicked] = useState<string | null>(null);
   const stored = useSelectedAddress();
   const [adding, setAdding] = useState(false);
+  const [addrSheet, setAddrSheet] = useState(false);
+  const [dateSheet, setDateSheet] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
   const [g, setG] = useState<Guest>(loadGuest);
   const [pin, setPin] = useState<LatLng | null>(null);
@@ -109,59 +122,164 @@ export default function Cart() {
 
   // group the choices by day for the picker
   const days = [...new Set(choices.map((c) => c.date))];
-  return (
-    <div className="space-y-6 pb-32">
-      <div className="flex items-end justify-between"><h1 className="text-2xl font-extrabold tracking-tight">{T.cart.title}</h1><span className="text-sm font-medium text-muted">{T.menu.count(count)}</span></div>
+  const dayChoices = choices.filter((c) => c.date === date);
+  const selectDate = (d: string) => {
+    const firstForDay = choices.find((c) => c.date === d);
+    if (firstForDay) setChoice(`${firstForDay.date}|${firstForDay.slot.id}`);
+  };
 
-      <Card className="divide-y divide-black/[0.06]">
+  return (
+    <div className="space-y-5 pb-36">
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => nav(-1)}
+            aria-label={T.common.back}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand transition hover:bg-brand-100"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">Your Cart</h1>
+            <p className="text-xs text-muted">Review your order and place it.</p>
+          </div>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand">
+          <ShoppingBag size={14} />
+          {count} {count === 1 ? "item" : "items"}
+        </span>
+      </div>
+
+      <div className="space-y-3">
         {rows.map((i) => {
           const bad = i.qty < lines[i.id] || !i.available;
+          const q = lines[i.id];
           return (
-            <div key={i.id} className="flex gap-3 p-3">
-              <ItemPhoto url={i.photo_url} tag={i.tag} className="h-[68px] w-[68px] shrink-0 rounded-xl" />
+            <div key={i.id} className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-3 shadow-card">
+              <ItemPhoto url={i.photo_url} tag={i.tag} className="h-20 w-20 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
-                <div className="flex items-start gap-1.5"><span className="mt-0.5"><TagDot tag={i.tag} /></span><p className="line-clamp-2 font-bold leading-snug">{dishName(i)}</p></div>
-                <p className="text-sm text-muted">{inr(i.price)} · {T.menu.perUnit(T.unit[i.unit])}</p>
-                {bad && <p className="text-xs font-semibold text-red-700">{i.qty <= 0 || !i.available ? T.menu.soldOut : T.menu.fewLeft(i.qty)}</p>}
-                <div className="mt-2 flex items-center justify-between">
-                  <QtyStepper size="sm" qty={lines[i.id]} max={Math.max(i.qty, 0)} onChange={(n) => set(i.id, n)} />
-                  <span className="font-extrabold">{inr(i.price * lines[i.id])}</span>
+                <div className="flex items-center gap-1.5">
+                  <TagDot tag={i.tag} />
+                  <p className="truncate text-[15px] font-extrabold text-ink">{dishName(i)}</p>
                 </div>
+                <p className="mt-0.5 text-xs text-muted">{inr(i.price)} {T.menu.perUnit(T.unit[i.unit])}</p>
+                {bad && <p className="mt-0.5 text-xs font-semibold text-red-700">{i.qty <= 0 || !i.available ? T.menu.soldOut : T.menu.fewLeft(i.qty)}</p>}
+                <div className="mt-2 inline-flex items-center rounded-full bg-brand-50 px-1 py-0.5 text-brand">
+                  <button
+                    type="button"
+                    aria-label={T.common.less}
+                    onClick={() => { navigator.vibrate?.(8); set(i.id, q - 1); }}
+                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand-100 active:scale-90"
+                  >
+                    <Minus size={14} strokeWidth={3} />
+                  </button>
+                  <span className="min-w-7 text-center text-sm font-extrabold text-ink">{q}</span>
+                  <button
+                    type="button"
+                    aria-label={T.common.more1}
+                    disabled={q >= Math.max(i.qty, 0)}
+                    onClick={() => { navigator.vibrate?.(8); set(i.id, q + 1); }}
+                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand-100 active:scale-90 disabled:opacity-40"
+                  >
+                    <Plus size={14} strokeWidth={3} />
+                  </button>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-col items-end justify-between self-stretch">
+                <button
+                  type="button"
+                  aria-label={T.common.delete}
+                  onClick={() => { navigator.vibrate?.(8); set(i.id, 0); }}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-500 transition hover:bg-red-100"
+                >
+                  <Trash2 size={15} />
+                </button>
+                <span className="text-base font-extrabold text-ink">{inr(i.price * q)}</span>
               </div>
             </div>
           );
         })}
-        <Link to="/" className="flex items-center justify-center gap-1.5 p-3 text-sm font-bold text-brand hover:bg-brand-50"><Plus size={16} strokeWidth={3} />{T.cart.addMore}</Link>
-      </Card>
+
+        <Link
+          to="/"
+          className="flex items-center justify-center gap-1.5 rounded-2xl bg-brand-50 py-3 text-sm font-bold text-brand transition hover:bg-brand-100"
+        >
+          <Plus size={16} strokeWidth={3} />
+          {T.cart.addMore}
+        </Link>
+      </div>
 
       <Section icon={CalendarClock} title={T.checkout.when}>
-        <div className="space-y-3">
-          {days.map((d) => (
-            <div key={d}>
-              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted">{dayName(d, labels())}</p>
-              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
-                {choices.filter((c) => c.date === d).map((c) => {
-                  const k = `${c.date}|${c.slot.id}`, on = k === key;
-                  const left = c.date === ymdIST() ? todayAt(c.slot.cutoff_time).getTime() - Date.now() : null;
-                  return (
-                    <button key={k} role="radio" aria-checked={on} onClick={() => setChoice(k)}
-                      className={cn("flex items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left transition", on ? "border-brand bg-brand-50" : "border-black/[0.07] shadow-card")}>
-                      <span className={cn("h-5 w-5 shrink-0 rounded-full border-2", on ? "border-brand bg-brand ring-4 ring-brand/15" : "border-black/25")} />
-                      <span className="min-w-0 flex-1"><span className="block font-bold">{slotWindow(c.slot)}</span>
-                        <span className={cn("block text-xs", left != null && left < 3600000 ? "font-bold text-amber-800" : "text-muted")}>
-                          {left != null ? T.checkout.slotLeft(fmtLeft(left)) : T.checkout.cutoffNote(t12(c.slot.cutoff_time))}</span></span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )).slice(0, 3)}
+        <div className="grid grid-cols-4 gap-2">
+          {days.slice(0, 3).map((d, idx) => {
+            const on = d === date;
+            const top = idx === 0 || idx === 1 ? dayName(d, labels()) : fmtWeekday(d);
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => selectDate(d)}
+                className={cn(
+                  "rounded-2xl px-2 py-2.5 text-center transition",
+                  on
+                    ? "bg-gradient-to-br from-[#FF6D1F] to-[#E03D18] text-white shadow-sm"
+                    : "border border-black/[0.07] bg-white text-ink hover:bg-black/[0.02]",
+                )}
+              >
+                <span className="block text-xs font-extrabold">{top}</span>
+                <span className={cn("block text-[11px]", on ? "text-white/90" : "text-muted")}>{fmtShortDate(d)}</span>
+              </button>
+            );
+          })}
           {days.length > 3 && (
-            <Select aria-label={T.checkout.change} value={days.indexOf(date) >= 3 ? key ?? "" : ""} onChange={(e) => e.target.value && setChoice(e.target.value)}>
-              <option value="">{T.checkout.change}: …</option>
-              {choices.filter((c) => days.indexOf(c.date) >= 3).map((c) => <option key={`${c.date}|${c.slot.id}`} value={`${c.date}|${c.slot.id}`}>{dayName(c.date, labels())} · {slotWindow(c.slot)}</option>)}
-            </Select>
+            <button
+              type="button"
+              onClick={() => setDateSheet(true)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-2.5 text-center transition",
+                days.indexOf(date) >= 3
+                  ? "bg-gradient-to-br from-[#FF6D1F] to-[#E03D18] text-white shadow-sm"
+                  : "border border-black/[0.07] bg-white text-ink hover:bg-black/[0.02]",
+              )}
+            >
+              <Calendar size={14} />
+              <span className="text-[11px] font-bold">{days.indexOf(date) >= 3 ? fmtShortDate(date) : "Pick date"}</span>
+            </button>
           )}
+        </div>
+
+        <div className="space-y-2" role="radiogroup">
+          {dayChoices.map((c) => {
+            const k = `${c.date}|${c.slot.id}`, on = k === key;
+            const left = c.date === ymdIST() ? todayAt(c.slot.cutoff_time).getTime() - Date.now() : null;
+            return (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setChoice(k)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-2xl border bg-white p-3.5 text-left transition",
+                  on ? "border-brand shadow-sm" : "border-black/[0.07] shadow-card",
+                )}
+              >
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", on ? "bg-brand-50 text-brand" : "bg-black/[0.04] text-muted")}>
+                  <Clock size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-extrabold text-ink">{slotWindow(c.slot)}</span>
+                  <span className={cn("block text-xs", left != null && left < 3600000 ? "font-bold text-amber-800" : "text-muted")}>
+                    {left != null ? T.checkout.slotLeft(fmtLeft(left)) : T.checkout.cutoffNote(t12(c.slot.cutoff_time))}
+                  </span>
+                </span>
+                <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-brand" : "border-black/25")}>
+                  {on && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </Section>
 
@@ -184,74 +302,224 @@ export default function Cart() {
             </Field>
             <PinPicker value={pin} onChange={setPin} />
           </Card>
+          <Card className="p-3.5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><FileText size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-ink">{T.cart.note}</p>
+                <Textarea rows={2} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={T.cart.notePh} className="mt-1.5" />
+              </div>
+            </div>
+          </Card>
         </Section>
       ) : (
-        <>
-          <Section icon={MapPin} title={T.cart.deliverTo}>
-            {!addrs.data?.length && (
-              <Card className="flex flex-col items-center gap-1 p-5 text-center"><span className="text-3xl">📍</span><p className="font-bold">{T.cart.needAddress}</p><p className="text-sm text-muted">{T.cart.needAddressHint}</p></Card>
-            )}
-            {addrs.data?.map((a) => {
-              const on = addrId === a.id;
-              return (
-                <button key={a.id} onClick={() => setAddrId(a.id)} role="radio" aria-checked={on}
-                  className={cn("flex w-full items-start gap-3 rounded-2xl border-2 bg-white p-3.5 text-left transition", on ? "border-brand bg-brand-50" : "border-black/[0.07] shadow-card")}>
-                  <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-brand bg-brand" : "border-black/30")}>{on && <span className="h-2 w-2 rounded-full bg-white" />}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-bold">{a.label || a.house}{a.label && <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[11px] font-semibold text-muted">{a.delivery_areas?.name}</span>}</span>
-                    <span className="block text-sm text-muted">{[a.house, a.street, a.landmark].filter(Boolean).join(", ")}</span>
+        <Section
+          icon={MapPin}
+          title={T.cart.deliverTo}
+          action={
+            <button type="button" onClick={() => setAdding(true)} className="text-xs font-bold text-brand hover:underline">
+              {addr ? "Add new" : T.common.edit}
+            </button>
+          }
+        >
+          <Card className="divide-y divide-black/[0.06] overflow-hidden">
+            {addr ? (
+              <button
+                type="button"
+                onClick={() => setAddrSheet(true)}
+                className="flex w-full items-center gap-3 p-3.5 text-left transition hover:bg-black/[0.02]"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand">
+                  <MapPin size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-sm font-extrabold text-ink">{addr.label || addr.house}</span>
+                    {addr.delivery_areas?.name && (
+                      <span className="shrink-0 rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-muted">{addr.delivery_areas.name}</span>
+                    )}
                   </span>
-                  <span className="shrink-0 text-sm font-bold">{inr(a.delivery_areas?.charge)}</span>
-                </button>
-              );
-            })}
-            <Button variant="outline" className="w-full border-dashed" onClick={() => setAdding(true)}><Plus size={16} />{T.addr.add}</Button>
-          </Section>
-          <Section icon={Phone} title={T.cart.phone} action={<Link to="/profile" className="text-sm font-bold text-brand">{T.common.edit}</Link>}>
-            <Card className="p-3.5 font-semibold">{showPhone(profile?.phone)}</Card>
-          </Section>
-        </>
+                  <span className="mt-0.5 block truncate text-xs text-muted">
+                    {[addr.house, addr.street, addr.landmark].filter(Boolean).join(", ")}
+                  </span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-muted" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                className="flex w-full items-center gap-3 p-3.5 text-left transition hover:bg-black/[0.02]"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand">
+                  <MapPin size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-ink">{T.cart.needAddress}</span>
+                  <span className="block text-xs text-muted">{T.cart.needAddressHint}</span>
+                </span>
+                <span className="text-xs font-bold text-brand">+ {T.addr.add}</span>
+              </button>
+            )}
+
+            <div className="flex items-center gap-3 p-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand">
+                <Phone size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-ink">Contact number</p>
+                <p className="text-xs text-muted">{showPhone(profile?.phone)}</p>
+              </div>
+              <Link to="/profile" className="shrink-0 text-xs font-bold text-brand hover:underline">{T.common.edit}</Link>
+            </div>
+
+            <div className="p-3.5">
+              <button
+                type="button"
+                onClick={() => setNoteOpen((o) => !o)}
+                className="flex w-full items-center gap-3 text-left"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand">
+                  <FileText size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-extrabold text-ink">{T.cart.note}</span>
+                  <span className="block truncate text-xs text-muted">{note || T.cart.notePh}</span>
+                </span>
+                <ChevronRight size={18} className={cn("shrink-0 text-muted transition-transform", noteOpen && "rotate-90")} />
+              </button>
+              {noteOpen && (
+                <Textarea
+                  rows={2}
+                  value={note}
+                  maxLength={200}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={T.cart.notePh}
+                  className="mt-2.5"
+                />
+              )}
+            </div>
+          </Card>
+        </Section>
       )}
 
-      <Section icon={StickyNote} title={T.cart.note}>
-        <Textarea rows={2} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={T.cart.notePh} />
-      </Section>
-
-      <Section icon={Banknote} title={T.checkout.pay}>
+      <Section icon={CreditCard} title={T.checkout.pay}>
         <div className="space-y-2" role="radiogroup">
           {(["cod", "upi_later", "upi_now"] as PayMethod[]).filter((m) => m === "cod" || upiOk).map((m) => {
             const on = pay === m, Icon = m === "cod" ? Banknote : m === "upi_later" ? QrCode : Smartphone;
             return (
-              <button key={m} role="radio" aria-checked={on} onClick={() => setPay(m)}
-                className={cn("flex w-full items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-left", on ? "border-brand bg-brand-50" : "border-black/[0.07] shadow-card")}>
-                <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", on ? "bg-brand text-white" : "bg-black/5")}><Icon size={20} /></span>
-                <span className="flex-1"><span className="block font-bold">{T.checkout.payOpts[m][0]}</span><span className="block text-xs text-muted">{T.checkout.payOpts[m][1]}</span></span>
-                <span className={cn("h-5 w-5 shrink-0 rounded-full border-2", on ? "border-brand bg-brand ring-4 ring-brand/15" : "border-black/25")} />
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setPay(m)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-2xl border bg-white p-3.5 text-left transition",
+                  on ? "border-brand shadow-sm" : "border-black/[0.07] shadow-card",
+                )}
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><Icon size={20} /></span>
+                <span className="flex-1">
+                  <span className="block text-sm font-extrabold text-ink">{T.checkout.payOpts[m][0]}</span>
+                  <span className="block text-xs text-muted">{T.checkout.payOpts[m][1]}</span>
+                </span>
+                <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-brand" : "border-black/25")}>
+                  {on && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
+                </span>
               </button>
             );
           })}
         </div>
       </Section>
 
-      <Section icon={Info} title={T.cart.bill}>
-        <Card className="space-y-2.5 p-4 text-[15px]">
-          <div className="flex justify-between"><span className="text-muted">{T.cart.itemTotal}</span><span className="font-semibold">{inr(subtotal)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{T.cart.deliveryFee}</span><span className="font-semibold">{hasAddr ? (charge ? inr(charge) : T.cart.free) : "—"}</span></div>
-          <div className="flex justify-between border-t border-dashed border-black/15 pt-3 text-lg font-extrabold"><span>{T.cart.toPay}</span><span>{inr(subtotal + charge)}</span></div>
-        </Card>
-        <p className="px-1 text-xs text-muted">{T.cart.priceNote}</p>
-      </Section>
-
       <StickyBar>
         <div className="rounded-2xl border border-black/[0.06] bg-white p-3 shadow-float">
-          {reason ? <p className="mb-2 flex items-start gap-1.5 text-xs font-semibold text-amber-900"><Info size={14} className="mt-px shrink-0" />{reason}</p>
-            : sel && <p className="mb-2 text-xs font-semibold text-muted">{T.checkout.orderFor}: <span className="text-ink">{dayName(sel.date, labels())}, {slotWindow(sel.slot)}</span></p>}
-          <div className="flex items-center gap-3">
-            <div className="pl-1"><p className="text-xs text-muted">{T.cart.total}</p><p className="text-xl font-extrabold leading-none">{inr(subtotal + charge)}</p></div>
-            <Button size="lg" className="flex-1" disabled={!canPlace || busy} onClick={place}>{busy ? T.cart.placing : T.cart.place}</Button>
+          {reason && (
+            <p className="mb-2 flex items-start gap-1.5 text-xs font-semibold text-amber-900">
+              <Info size={14} className="mt-px shrink-0" />
+              {reason}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div>
+                <p className="text-[11px] font-medium text-muted">{T.cart.total}</p>
+                <p className="text-xl font-extrabold leading-none text-ink">{inr(subtotal + charge)}</p>
+              </div>
+              <div className="border-l border-black/10 pl-3 text-[11px] leading-snug text-muted">
+                <p><span className="font-bold text-ink">{inr(subtotal)}</span> (Items)</p>
+                <p><span className="font-bold text-ink">{hasAddr ? (charge ? inr(charge) : T.cart.free) : "—"}</span> (Delivery fee)</p>
+              </div>
+            </div>
+            <Button
+              disabled={!canPlace || busy}
+              onClick={place}
+              className="rounded-full bg-gradient-to-r from-[#FF6D1F] to-[#E03D18] px-5 py-3 text-sm font-bold text-white shadow-md hover:opacity-95"
+            >
+              <Bike size={17} />
+              {busy ? T.cart.placing : T.cart.place}
+            </Button>
           </div>
         </div>
       </StickyBar>
+
+      <Sheet open={dateSheet} onClose={() => setDateSheet(false)} title={T.checkout.when}>
+        <div className="grid grid-cols-2 gap-2">
+          {days.map((d) => {
+            const on = d === date;
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => { selectDate(d); setDateSheet(false); }}
+                className={cn(
+                  "rounded-2xl border p-3 text-left transition",
+                  on ? "border-brand bg-brand-50 text-brand" : "border-black/[0.08] bg-white text-ink",
+                )}
+              >
+                <span className="block text-sm font-extrabold">{dayName(d, labels())}</span>
+                <span className="block text-xs text-muted">{fmtShortDate(d)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Sheet>
+
+      <Sheet open={addrSheet} onClose={() => setAddrSheet(false)} title={T.cart.deliverTo}>
+        <div className="space-y-2.5">
+          {addrs.data?.map((a) => {
+            const on = addrId === a.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => { setAddrId(a.id); setAddrSheet(false); }}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-2xl border-2 bg-white p-3.5 text-left transition",
+                  on ? "border-brand bg-brand-50" : "border-black/[0.07]",
+                )}
+              >
+                <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-brand bg-brand" : "border-black/30")}>
+                  {on && <span className="h-2 w-2 rounded-full bg-white" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 font-bold">
+                    {a.label || a.house}
+                    {a.delivery_areas?.name && <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[11px] font-semibold text-muted">{a.delivery_areas.name}</span>}
+                  </span>
+                  <span className="block text-sm text-muted">{[a.house, a.street, a.landmark].filter(Boolean).join(", ")}</span>
+                </span>
+                <span className="shrink-0 text-sm font-bold">{inr(a.delivery_areas?.charge)}</span>
+              </button>
+            );
+          })}
+          <Button variant="outline" className="w-full border-dashed" onClick={() => { setAddrSheet(false); setAdding(true); }}>
+            <Plus size={16} />{T.addr.add}
+          </Button>
+        </div>
+      </Sheet>
+
       {!guest && <AddressForm open={adding} onClose={() => setAdding(false)} onSaved={(id) => { addrs.reload(); setAddrId(id); }} />}
     </div>
   );

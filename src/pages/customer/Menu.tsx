@@ -28,7 +28,7 @@ interface LastOrder { order_no: number; order_items: { item_id: string | null; n
 export default function Menu() {
   useTick(30000);
   const nav = useNavigate();
-  const { settings, categories, slots } = useShop();
+  const { settings, categories, slots, loaded } = useShop();
   const { session, profile } = useAuth();
   const next = nextDelivery(slots);
   const stockDay = next?.date ?? null;
@@ -46,14 +46,16 @@ export default function Menu() {
   const [open, setOpen] = useState<FoodItem | null>(null);
 
   // qty on each dish = how many are still left for the next delivery day (food_items.qty is the maker's max per day)
-  const { data, loading, error, reload } = useData(async () => {
-    const [it, rem] = await Promise.all([
-      supabase.from("food_items").select("*").eq("approval", "approved").eq("available", true).order("name"),
-      supabase.rpc("menu_remaining", { p_date: stockDay }),
-    ]);
-    const left = new Map(((rem.data ?? []) as { item_id: string; remaining: number }[]).map((r) => [r.item_id, r.remaining]));
-    return (unwrap(it) as FoodItem[]).map((i) => ({ ...i, name: dishName(i), qty: Math.max(0, left.get(i.id) ?? i.qty) }));
-  }, [stockDay], ["food_items"]);
+  const itemsRes = useData(async () => unwrap(await supabase.from("food_items").select("*").eq("approval", "approved").eq("available", true).order("name")) as FoodItem[], [], ["food_items"]);
+  const remRes = useData(async () => loaded ? ((await supabase.rpc("menu_remaining", { p_date: stockDay })).data ?? []) as { item_id: string; remaining: number }[] : [], [loaded, stockDay]);
+  const loading = itemsRes.loading;
+  const error = itemsRes.error;
+  const reload = () => { itemsRes.reload(); remRes.reload(); };
+  const data = useMemo(() => {
+    if (!itemsRes.data) return null;
+    const left = new Map((remRes.data ?? []).map((r) => [r.item_id, r.remaining]));
+    return itemsRes.data.map((i) => ({ ...i, name: dishName(i), qty: Math.max(0, left.get(i.id) ?? i.qty) }));
+  }, [itemsRes.data, remRes.data]);
   const addrs = useData(async () => session ? unwrap(await supabase.from("addresses").select("*, delivery_areas(name, charge)").order("created_at")) as Address[] : [], [session?.user.id]);
   const pop = useData(async () => { const r = await supabase.rpc("popular_items", { p_days: 30 }); return r.error ? null : (r.data as { item_id: string; orders: number }[]); }, [session?.user.id]);   // null if not installed or guest
   const last = useData(async () => session ? (unwrap(await supabase.from("orders").select("order_no, order_items(item_id, name, qty)").eq("status", "delivered").order("created_at", { ascending: false }).limit(1)) as LastOrder[])[0] ?? null : null, [session?.user.id]);

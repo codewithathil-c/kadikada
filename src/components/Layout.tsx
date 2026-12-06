@@ -131,7 +131,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
       </div>
 
       {customer ? (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 backdrop-blur md:hidden">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 bg-white/95 shadow-[0_-4px_20px_rgb(0_0_0/0.06)] backdrop-blur md:hidden">
           <div className="grid grid-cols-5 px-2 py-2">
             {mobileNav.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className={({ isActive }) =>

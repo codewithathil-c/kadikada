@@ -55,6 +55,16 @@ export function PwaBanners() {
           return;
         }
       }
+      if (ios && typeof navigator.share === "function") {
+        setShowSteps(true);
+        try {
+          await navigator.share({ title: T.app.name, url: window.location.origin });
+          return;
+        } catch {
+          // User cancelled or share unavailable; keep instructions visible
+          return;
+        }
+      }
       setShowSteps((s) => !s);
     };
 

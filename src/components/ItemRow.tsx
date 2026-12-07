@@ -19,7 +19,7 @@ export function ItemRow({ item, onChanged, onEdit, extra }: { item: FoodItem; on
   });
   const tone = item.approval === "approved" ? "green" : item.approval === "pending" ? "yellow" : "red";
   return (
-    <Card className="space-y-3 p-3">
+    <Card className="min-w-0 space-y-3 overflow-hidden p-3">
       <div className="flex gap-3">
         <ItemPhoto url={item.photo_url} tag={item.tag} className="h-20 w-20 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">

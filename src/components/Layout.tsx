@@ -80,7 +80,7 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
           <CustomerWaveHeader nav={nav} showBack={showBack} onBack={() => goBack(-1)} unread={unread} signedIn={!!session} />
         ) : (
         <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 md:px-8">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4 md:px-8">
             {showBack ? (
               <button onClick={() => goBack(-1)} aria-label={T.common.back} className="-ml-1 flex h-10 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold hover:bg-black/5"><ChevronLeft size={22} />{T.common.back}</button>
             ) : delivery ? (

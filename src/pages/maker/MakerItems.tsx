@@ -23,7 +23,7 @@ export default function MakerItems() {
       {loading ? <Loading /> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? (
         <Empty emoji="🥥" title={T.items.emptyTitle} hint={T.items.emptyHint}><Button onClick={() => setEditing("new")}>{T.items.add}</Button></Empty>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">{data.map((i) => <ItemRow key={i.id} item={i} onChanged={reload} onEdit={() => setEditing(i)} />)}</div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{data.map((i) => <ItemRow key={i.id} item={i} onChanged={reload} onEdit={() => setEditing(i)} />)}</div>
       )}
       {editing && <ItemForm key={editing === "new" ? "new" : editing.id} open onClose={() => setEditing(null)} item={editing === "new" ? null : editing} onSaved={reload} />}
     </div>

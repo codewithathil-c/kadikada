@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Calendar, CheckCircle2, ChevronRight, Clock, History, RotateCw, XCircle } from "lucide-react";
+import { Calendar, CheckCircle2, ChevronRight, History, RotateCw, Truck, XCircle } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
@@ -16,13 +16,22 @@ import { T } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { Order, OrderStatus, Tag } from "@/lib/types";
 
+type OrdersTab = "past" | "ongoing" | "cancelled";
+
 const isActive = (o: Pick<Order, "status">) =>
   !["delivered", "rejected", "cancelled", "not_delivered", "refunded"].includes(o.status);
+
+const isCancelled = (o: Pick<Order, "status">) =>
+  ["cancelled", "rejected", "not_delivered"].includes(o.status);
 
 const when = (o: Pick<Order, "delivery_date" | "slot_start" | "slot_end">) =>
   `${dayName(o.delivery_date, { today: T.today.today, tomorrow: T.today.tomorrow })}, ${slotWindow(o)}`;
 
-const PAST_PREVIEW_LIMIT = 4;
+const formatItemsSummary = (items: { qty: number; name: string }[]) => {
+  const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
+  const names = items.map((i) => i.name).join(", ");
+  return `${totalQty} ${totalQty === 1 ? "item" : "items"} • ${names}`;
+};
 
 function OrdersTitle() {
   return (
@@ -35,25 +44,26 @@ function OrdersTitle() {
 }
 
 function OrderStatusPill({ status }: { status: OrderStatus }) {
+  const base = "inline-flex shrink-0 items-center rounded-[20px] px-[10px] py-[5px] font-sans text-[13px] font-medium leading-none";
   if (status === "delivered") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-        <CheckCircle2 size={13} className="fill-emerald-600 text-white" />
+      <span className={cn(base, "gap-1 bg-emerald-50 text-emerald-700")}>
+        <CheckCircle2 size={14} className="fill-emerald-600 text-white" />
         {T.status[status]}
       </span>
     );
   }
   if (status === "cancelled" || status === "rejected" || status === "not_delivered") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-red-600">
-        <XCircle size={13} className="fill-red-600 text-white" />
+      <span className={cn(base, "gap-1 bg-[#fff0f0] text-[#e53935]")}>
+        <XCircle size={14} className="fill-[#e53935] text-white" />
         {T.status[status]}
       </span>
     );
   }
   if (status === "refunded") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">
+      <span className={cn(base, "gap-1.5 bg-stone-100 text-stone-700")}>
         <span className="h-2 w-2 rounded-full bg-stone-500" />
         {T.status[status]}
       </span>
@@ -69,7 +79,7 @@ function OrderStatusPill({ status }: { status: OrderStatus }) {
   };
   const s = activeStyle[status] ?? activeStyle.placed;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", s.pill)}>
+    <span className={cn(base, "gap-1.5", s.pill)}>
       <span className={cn("h-2 w-2 rounded-full", s.dot)} />
       {T.status[status]}
     </span>
@@ -78,8 +88,39 @@ function OrderStatusPill({ status }: { status: OrderStatus }) {
 
 function OrderThumb({ url, tag }: { url: string | null; tag: Tag }) {
   return (
-    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-brand-50 shadow-sm ring-2 ring-white">
+    <div className="h-[92px] w-[92px] shrink-0 overflow-hidden rounded-2xl bg-brand-50 shadow-sm sm:h-[100px] sm:w-[100px]">
       <ItemPhoto url={url} tag={tag} className="h-full w-full" />
+    </div>
+  );
+}
+
+function OrdersTabs({ tab, onChange }: { tab: OrdersTab; onChange: (t: OrdersTab) => void }) {
+  const tabs: { id: OrdersTab; label: string; Icon: typeof History }[] = [
+    { id: "past", label: T.orders.past, Icon: History },
+    { id: "ongoing", label: "Ongoing", Icon: Truck },
+    { id: "cancelled", label: T.status.cancelled, Icon: XCircle },
+  ];
+  return (
+    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
+      {tabs.map(({ id, label, Icon }) => {
+        const active = tab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChange(id)}
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition active:scale-[0.98]",
+              active
+                ? "bg-gradient-to-r from-[#f05123] to-[#e84225] text-white shadow-[0_4px_12px_rgb(232_66_37/0.28)]"
+                : "border border-black/[0.06] bg-white text-ink shadow-[0_2px_8px_rgb(0_0_0/0.04)] hover:bg-brand-50/40",
+            )}
+          >
+            <Icon size={15} className="shrink-0" />
+            <span>{label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -88,78 +129,86 @@ interface CardProps {
   to: string;
   orderNo: number;
   status: OrderStatus;
-  itemsText: string;
+  itemsSummary: string;
   photoUrl: string | null;
   tag: Tag;
+  dateText: string;
+  total: number;
+  onAgain?: () => void;
+  actionLabel?: string;
 }
 
-function ActiveOrderCard({ to, orderNo, status, itemsText, photoUrl, tag, scheduleText }: CardProps & { scheduleText: string }) {
+function OrderCard({
+  to,
+  orderNo,
+  status,
+  itemsSummary,
+  photoUrl,
+  tag,
+  dateText,
+  total,
+  onAgain,
+  actionLabel = "View Details",
+}: CardProps) {
   return (
-    <Link
-      to={to}
-      className="block rounded-2xl border border-brand/20 bg-brand-50/75 p-3.5 shadow-[0_2px_12px_rgb(232_66_37/0.06)] transition hover:border-brand/35 active:scale-[0.995]"
-    >
-      <div className="flex items-center gap-3.5">
-        <OrderThumb url={photoUrl} tag={tag} />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[16px] font-extrabold text-ink">{T.orders.number(orderNo)}</span>
-            <OrderStatusPill status={status} />
-          </div>
-          <p className="line-clamp-1 text-sm text-ink/70">{itemsText}</p>
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink/70">
-              <Clock size={14} className="shrink-0 text-brand" />
-              <span className="truncate">{scheduleText}</span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-brand/55 bg-white px-3 py-1 text-xs font-bold text-brand shadow-2xs">
-              {T.orders.track}
-              <ChevronRight size={14} />
-            </span>
+    <div className="rounded-[20px] border border-black/[0.06] bg-white p-3 shadow-card transition hover:border-black/10">
+      <div className="flex items-stretch gap-3">
+        <Link to={to} className="shrink-0 self-center">
+          <OrderThumb url={photoUrl} tag={tag} />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+          <Link to={to} className="block space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-[17px] font-extrabold tracking-tight text-ink">
+                {T.orders.number(orderNo)}
+              </span>
+              <OrderStatusPill status={status} />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 space-y-0.5">
+                <p className="line-clamp-1 text-[13px] text-muted">{itemsSummary}</p>
+                <span className="flex items-center gap-1.5 text-[13px] text-muted">
+                  <Calendar size={13} className="shrink-0" />
+                  <span className="truncate">{dateText}</span>
+                </span>
+              </div>
+              <span className="shrink-0 text-[17px] font-extrabold text-ink">{inr(total)}</span>
+            </div>
+          </Link>
+          <div className="flex items-center gap-2 pt-0.5">
+            {onAgain && (
+              <button
+                type="button"
+                onClick={onAgain}
+                className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-brand/50 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-brand transition hover:bg-brand-50 active:scale-[0.98]"
+              >
+                <RotateCw size={12} className="shrink-0" />
+                <span>{T.orders.again}</span>
+              </button>
+            )}
+            <Link
+              to={to}
+              className="inline-flex shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-xl bg-brand-50 px-2.5 py-1.5 text-[12px] font-medium text-ink transition hover:bg-brand-100/70 active:scale-[0.98]"
+            >
+              <span>{actionLabel}</span>
+              <ChevronRight size={13} className="shrink-0 text-ink/70" />
+            </Link>
           </div>
         </div>
       </div>
-    </Link>
-  );
-}
-
-function PastOrderCard({ to, orderNo, status, itemsText, photoUrl, tag, dateText, total, onAgain }: CardProps & { dateText: string; total: number; onAgain?: () => void }) {
-  return (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5 shadow-card transition hover:border-black/10">
-      <Link to={to} className="flex items-center gap-3.5">
-        <OrderThumb url={photoUrl} tag={tag} />
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[16px] font-extrabold text-ink">{T.orders.number(orderNo)}</span>
-            <OrderStatusPill status={status} />
-          </div>
-          <p className="line-clamp-1 text-sm text-muted">{itemsText}</p>
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <span className="flex items-center gap-1.5 text-xs text-muted">
-              <Calendar size={13} className="shrink-0" />
-              <span>{dateText}</span>
-            </span>
-            <span className="text-[15px] font-extrabold text-ink">{inr(total)}</span>
-          </div>
-        </div>
-      </Link>
-      {onAgain && (
-        <button
-          type="button"
-          onClick={onAgain}
-          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-sm font-bold text-[#A63A14] transition hover:bg-brand-100 active:scale-[0.99]"
-        >
-          <RotateCw size={15} />
-          {T.orders.again}
-        </button>
-      )}
     </div>
   );
 }
 
+function TabEmpty({ tab }: { tab: OrdersTab }) {
+  const title =
+    tab === "ongoing" ? "No ongoing orders" : tab === "cancelled" ? "No cancelled orders" : "No past orders";
+  return <Empty emoji={tab === "ongoing" ? "🛵" : "🧾"} title={title} hint={T.orders.emptyHint} />;
+}
+
 /** Guests: orders placed on this phone, looked up by their private links. */
 function GuestOrders() {
-  const [showAllPast, setShowAllPast] = useState(false);
+  const [tab, setTab] = useState<OrdersTab>("past");
   const saved = savedOrders().slice(0, 15);
   const { data, loading } = useData(async () => {
     const all = await Promise.all(
@@ -181,79 +230,43 @@ function GuestOrders() {
     );
   }
 
-  const live = data?.filter((x) => isActive(x.d.order)) ?? [];
-  const past = data?.filter((x) => !isActive(x.d.order)) ?? [];
-  const visiblePast = showAllPast ? past : past.slice(0, PAST_PREVIEW_LIMIT);
+  const filtered = (data ?? []).filter(({ d }) =>
+    tab === "ongoing" ? isActive(d.order) : tab === "cancelled" ? isCancelled(d.order) : !isActive(d.order),
+  );
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-5 pb-4">
       <OrdersTitle />
       {!data?.length ? (
         <Empty emoji="🧾" title={T.orders.emptyTitle} hint={T.orders.guestHint}>
           <Link to="/"><Button size="lg">{T.cart.browse}</Button></Link>
         </Empty>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          <OrdersTabs tab={tab} onChange={setTab} />
           <p className="text-sm text-muted">{T.orders.guestHint}</p>
-          {live.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-ink">
-                  <Clock size={18} className="text-brand" />
-                  {T.orders.inProgress}
-                </h2>
-                <span className="text-xs font-semibold text-muted">{T.orders.orderCount(live.length)}</span>
-              </div>
-              <div className="space-y-3">
-                {live.map(({ token, d }) => (
-                  <ActiveOrderCard
+          {filtered.length === 0 ? (
+            <TabEmpty tab={tab} />
+          ) : (
+            <div className="space-y-3">
+              {filtered.map(({ token, d }) => {
+                const ongoing = isActive(d.order);
+                return (
+                  <OrderCard
                     key={token}
                     to={`/track/${token}`}
                     orderNo={d.order.order_no}
                     status={d.order.status}
-                    itemsText={d.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}
+                    itemsSummary={formatItemsSummary(d.items)}
                     photoUrl={null}
                     tag="non_veg"
-                    scheduleText={when(d.order)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-          {past.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-ink">
-                  <History size={18} className="text-brand" />
-                  {T.orders.past}
-                </h2>
-                {past.length > PAST_PREVIEW_LIMIT && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllPast((v) => !v)}
-                    className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
-                  >
-                    {showAllPast ? T.orders.showLess : T.orders.viewAll}
-                    <ChevronRight size={14} />
-                  </button>
-                )}
-              </div>
-              <div className="space-y-3">
-                {visiblePast.map(({ token, d }) => (
-                  <PastOrderCard
-                    key={token}
-                    to={`/track/${token}`}
-                    orderNo={d.order.order_no}
-                    status={d.order.status}
-                    itemsText={d.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}
-                    photoUrl={null}
-                    tag="non_veg"
-                    dateText={fmtDateTime(d.order.created_at)}
+                    dateText={ongoing ? when(d.order) : fmtDateTime(d.order.created_at)}
                     total={d.order.total}
+                    actionLabel={ongoing ? T.orders.track : "View Details"}
                   />
-                ))}
-              </div>
-            </section>
+                );
+              })}
+            </div>
           )}
         </div>
       )}
@@ -272,7 +285,7 @@ function MyOrders() {
   const cart = useCart();
   const nav = useNavigate();
   const toast = useToast();
-  const [showAllPast, setShowAllPast] = useState(false);
+  const [tab, setTab] = useState<OrdersTab>("past");
 
   const { data, loading, error, reload } = useData(
     async () =>
@@ -317,10 +330,6 @@ function MyOrders() {
     );
   }
 
-  const live = data?.filter(isActive) ?? [];
-  const past = data?.filter((o) => !isActive(o)) ?? [];
-  const visiblePast = showAllPast ? past : past.slice(0, PAST_PREVIEW_LIMIT);
-
   if (!data?.length) {
     return (
       <div className="space-y-5">
@@ -332,7 +341,10 @@ function MyOrders() {
     );
   }
 
-  const itemsText = (o: Order) => o.order_items?.map((i) => `${i.qty} × ${i.name}`).join(", ") ?? "";
+  const filtered = data.filter((o) =>
+    tab === "ongoing" ? isActive(o) : tab === "cancelled" ? isCancelled(o) : !isActive(o),
+  );
+
   const firstThumb = (o: Order) => {
     const withPhoto = o.order_items?.find((i) => i.food_items?.photo_url);
     const first = withPhoto ?? o.order_items?.[0];
@@ -343,76 +355,33 @@ function MyOrders() {
   };
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-5 pb-4">
       <OrdersTitle />
-
-      {live.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-ink">
-              <Clock size={18} className="text-brand" />
-              {T.orders.inProgress}
-            </h2>
-            <span className="text-xs font-semibold text-muted">{T.orders.orderCount(live.length)}</span>
-          </div>
-          <div className="space-y-3">
-            {live.map((o) => {
-              const thumb = firstThumb(o);
-              return (
-                <ActiveOrderCard
-                  key={o.id}
-                  to={`/orders/${o.id}`}
-                  orderNo={o.order_no}
-                  status={o.status}
-                  itemsText={itemsText(o)}
-                  photoUrl={thumb.photoUrl}
-                  tag={thumb.tag}
-                  scheduleText={when(o)}
-                />
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {past.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-ink">
-              <History size={18} className="text-brand" />
-              {T.orders.past}
-            </h2>
-            {past.length > PAST_PREVIEW_LIMIT && (
-              <button
-                type="button"
-                onClick={() => setShowAllPast((v) => !v)}
-                className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
-              >
-                {showAllPast ? T.orders.showLess : T.orders.viewAll}
-                <ChevronRight size={14} />
-              </button>
-            )}
-          </div>
-          <div className="space-y-3">
-            {visiblePast.map((o) => {
-              const thumb = firstThumb(o);
-              return (
-                <PastOrderCard
-                  key={o.id}
-                  to={`/orders/${o.id}`}
-                  orderNo={o.order_no}
-                  status={o.status}
-                  itemsText={itemsText(o)}
-                  photoUrl={thumb.photoUrl}
-                  tag={thumb.tag}
-                  dateText={fmtDateTime(o.created_at)}
-                  total={o.total}
-                  onAgain={() => again(o)}
-                />
-              );
-            })}
-          </div>
-        </section>
+      <OrdersTabs tab={tab} onChange={setTab} />
+      {filtered.length === 0 ? (
+        <TabEmpty tab={tab} />
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((o) => {
+            const thumb = firstThumb(o);
+            const ongoing = isActive(o);
+            return (
+              <OrderCard
+                key={o.id}
+                to={`/orders/${o.id}`}
+                orderNo={o.order_no}
+                status={o.status}
+                itemsSummary={formatItemsSummary(o.order_items ?? [])}
+                photoUrl={thumb.photoUrl}
+                tag={thumb.tag}
+                dateText={ongoing ? when(o) : fmtDateTime(o.created_at)}
+                total={o.total}
+                onAgain={ongoing ? undefined : () => again(o)}
+                actionLabel={ongoing ? T.orders.track : "View Details"}
+              />
+            );
+          })}
+        </div>
       )}
     </div>
   );

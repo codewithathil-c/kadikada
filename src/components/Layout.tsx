@@ -89,9 +89,9 @@ export function Layout({ nav, variant = "staff", hideHeaderOn = [] }: { nav: Nav
                 <span className="text-lg font-extrabold tracking-tight text-brand">{T.app.name} <span className="text-ink">Rider</span></span>
               </Link>
             ) : (
-              <Link to="/"><Logo /></Link>
+              <Link to="/" className="md:hidden"><Logo /></Link>
             )}
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               {delivery && (
                 <button
                   type="button"

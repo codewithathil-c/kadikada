@@ -6,6 +6,7 @@ import { ShopProvider } from "@/lib/shop";
 import { CartProvider, useCart } from "@/lib/cart";
 import { NotificationsProvider } from "@/lib/notifications";
 import { configured } from "@/lib/supabase";
+import { useDevToolsDeterrence } from "@/lib/devtoolsDeterrence";
 import { Loading, ToastProvider } from "@/components/ui/kit";
 import { PwaBanners } from "@/components/PwaBanners";
 import { Layout, type NavItem } from "@/components/Layout";
@@ -22,10 +23,10 @@ import Cart from "@/pages/customer/Cart";
 import Orders from "@/pages/customer/Orders";
 import Profile from "@/pages/customer/Profile";
 const OrderDetail = lazy(() => import("@/pages/customer/OrderDetail"));
-const MakerToday = lazy(() => import("@/pages/maker/MakerToday"));
 const Track = lazy(() => import("@/pages/customer/Track"));
 const MakerItems = lazy(() => import("@/pages/maker/MakerItems"));
 const MakerEarnings = lazy(() => import("@/pages/maker/MakerEarnings"));
+const MakerProfile = lazy(() => import("@/pages/maker/MakerProfile"));
 const DeliveryRun = lazy(() => import("@/pages/delivery/DeliveryRun"));
 const DeliverySummary = lazy(() => import("@/pages/delivery/DeliverySummary"));
 const DeliveryAccount = lazy(() => import("@/pages/delivery/DeliveryAccount"));
@@ -43,13 +44,13 @@ const AdminNewOrder = lazy(() => import("@/pages/admin/AdminNewOrder"));
 const AdminReport = lazy(() => import("@/pages/admin/AdminReport"));
 
 const makerNav: NavItem[] = [
-  { to: "/maker", label: T.nav.toPrepare, icon: ClipboardList, end: true },
   { to: "/maker/items", label: T.nav.myItems, icon: Package },
-  { to: "/maker/earnings", label: T.nav.earnings, icon: ReceiptText },
+  { to: "/maker/earnings", label: "Items sold", icon: BarChart3 },
+  { to: "/maker/profile", label: "Profile", icon: User },
 ];
 const deliveryNav: NavItem[] = [
   { to: "/delivery", label: T.nav.deliveries, icon: Bike, end: true },
-  { to: "/delivery/summary", label: T.nav.earnings, icon: Wallet },
+  { to: "/delivery/summary", label: "Summary", icon: BarChart3 },
   { to: "/delivery/account", label: "Account", icon: User },
 ];
 const adminNav: NavItem[] = [
@@ -151,9 +152,9 @@ function AppRoutes() {
   );
   if (role === "maker") return (
     <Routes><Route element={<Layout nav={makerNav} />}>
-      <Route path="/maker" element={<MakerToday />} />
       <Route path="/maker/items" element={<MakerItems />} />
       <Route path="/maker/earnings" element={<MakerEarnings />} />
+      <Route path="/maker/profile" element={<MakerProfile />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="*" element={<Navigate to={homeFor(role)} replace />} />
     </Route></Routes>
@@ -195,6 +196,7 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 }
 
 export default function App() {
+  useDevToolsDeterrence();
   if (!configured) return <Setup />;
   return (
     <BrowserRouter>

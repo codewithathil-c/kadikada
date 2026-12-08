@@ -107,14 +107,17 @@ export default function Cart() {
   const canPlace = !reason && rows.length === ids.length;
   const upiOk = !!settings?.upi_id;
 
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+
   const place = () => run(async () => {
     const p_items = ids.map((id) => ({ item_id: id, qty: lines[id] }));
     const r = (guest
       ? unwrap(await supabase.rpc("place_guest_order", { p_items, p_name: g.name.trim(), p_phone: g.phone, p_house: g.house.trim(), p_street: g.street.trim() || null,
-          p_landmark: g.landmark.trim() || null, p_area: g.area_id, p_lat: pin?.[0] ?? null, p_lng: pin?.[1] ?? null, p_note: note || null, p_date: sel!.date, p_slot: sel!.slot.id, p_payment: pay }))
-      : unwrap(await supabase.rpc("place_order", { p_items, p_address_id: addrId, p_note: note || null, p_date: sel!.date, p_slot: sel!.slot.id, p_payment: pay }))) as Omit<Placed, "when">;
+          p_landmark: g.landmark.trim() || null, p_area: g.area_id, p_lat: pin?.[0] ?? null, p_lng: pin?.[1] ?? null, p_note: note || null, p_date: sel!.date, p_slot: sel!.slot.id, p_payment: pay, p_idempotency_key: idempotencyKey }))
+      : unwrap(await supabase.rpc("place_order", { p_items, p_address_id: addrId, p_note: note || null, p_date: sel!.date, p_slot: sel!.slot.id, p_payment: pay, p_idempotency_key: idempotencyKey }))) as Omit<Placed, "when">;
     if (guest) saveOrder({ token: r.token, order_no: r.order_no, at: new Date().toISOString() });
     clear();
+    setIdempotencyKey(crypto.randomUUID());
     setDone({ ...r, when: `${dayName(sel!.date, labels())}, ${slotWindow(sel!.slot)}` });
     window.scrollTo(0, 0);
   });

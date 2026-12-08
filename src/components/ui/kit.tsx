@@ -106,7 +106,7 @@ export function PageHead({ title, children }: { title: string; children?: ReactN
 
 export function Tabs<K extends string>({ value, onChange, items }: { value: K; onChange: (k: K) => void; items: { key: K; label: string; count?: number }[] }) {
   return (
-    <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+    <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
       {items.map((i) => (
         <button key={i.key} onClick={() => onChange(i.key)}
           className={cn("shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition", value === i.key ? "border-brand bg-brand text-white" : "border-black/12 bg-white text-ink hover:bg-black/[0.03]")}>

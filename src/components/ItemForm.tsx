@@ -23,7 +23,13 @@ export function ItemForm({ open, onClose, item, onSaved }: { open: boolean; onCl
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const willNeedApproval = settings?.require_item_approval && (!item || item.name !== f.name.trim() || String(item.price) !== f.price || !!photo);
 
-  const pick = async (file?: File) => { if (file) { const blob = await resizeImage(file); setPhoto({ blob, preview: URL.createObjectURL(blob) }); } };
+  const pick = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) throw new Error("Please select an image file");
+    if (file.size > 10 * 1024 * 1024) throw new Error("Image must be 10 MB or smaller");
+    const blob = await resizeImage(file);
+    setPhoto({ blob, preview: URL.createObjectURL(blob) });
+  };
 
   const save = () => run(async () => {
     let photo_url = item?.photo_url ?? null;
@@ -46,7 +52,7 @@ export function ItemForm({ open, onClose, item, onSaved }: { open: boolean; onCl
         <label className="relative block cursor-pointer overflow-hidden rounded-xl">
           {photo ? <img src={photo.preview} alt="" className="aspect-[4/3] w-full object-cover" /> : <ItemPhoto url={item?.photo_url ?? null} tag={f.tag} className="aspect-[4/3] w-full" />}
           <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 text-sm text-white"><Camera size={16} />{T.items.photo}</span>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => pick(f)); }} />
         </label>
         <Field label={T.common.name}><Input value={f.name} onChange={set("name")} /></Field>
         <Field label={T.items.nameMl}><Input value={f.name_ml} onChange={set("name_ml")} lang="ml" /></Field>

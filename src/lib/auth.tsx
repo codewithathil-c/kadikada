@@ -93,4 +93,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const homeFor = (role: Role | null) =>
-  role === "admin" ? "/admin" : role === "maker" ? "/maker" : role === "delivery" ? "/delivery" : "/";
+  role === "admin" ? "/admin" : role === "maker" ? "/maker/items" : role === "delivery" ? "/delivery" : "/";

@@ -23,6 +23,7 @@ import Cart from "@/pages/customer/Cart";
 import Orders from "@/pages/customer/Orders";
 import Profile from "@/pages/customer/Profile";
 const OrderDetail = lazy(() => import("@/pages/customer/OrderDetail"));
+const ItemDetail = lazy(() => import("@/pages/customer/ItemDetail"));
 const Track = lazy(() => import("@/pages/customer/Track"));
 const MakerItems = lazy(() => import("@/pages/maker/MakerItems"));
 const MakerEarnings = lazy(() => import("@/pages/maker/MakerEarnings"));
@@ -80,6 +81,7 @@ function CustomerRoutes({ guest }: { guest?: boolean }) {
     <Routes>
       <Route element={<Layout nav={nav} variant="customer" hideHeaderOn={["/"]} />}>
         <Route path="/" element={<Menu />} />
+        <Route path="/item/:id" element={<ItemDetail />} />
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />

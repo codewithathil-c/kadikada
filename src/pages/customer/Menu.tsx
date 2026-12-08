@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { Empty, ErrorBox, Sheet, Skeleton } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { DishCard, DishSkeletons } from "@/components/DishCard";
+import { ItemSheet } from "@/components/ItemSheet";
 import { AddressForm } from "@/components/AddressForm";
 import { LocationSheet } from "@/components/LocationSheet";
 import type { LatLng } from "@/components/MapPin";
@@ -42,6 +43,7 @@ export default function Menu() {
   const [sheet, setSheet] = useState<null | "filters" | "address" | "popular">(null);
   const [addingAddr, setAddingAddr] = useState(false);
   const [defaultPin, setDefaultPin] = useState<LatLng | null>(null);
+  const [open, setOpen] = useState<FoodItem | null>(null);
 
   // qty on each dish = how many are still left for the next delivery day (food_items.qty is the maker's max per day)
   const itemsRes = useData(async () => unwrap(await supabase.from("food_items").select("*").eq("approval", "approved").eq("available", true).order("name")) as FoodItem[], [], ["food_items"]);
@@ -94,8 +96,16 @@ export default function Menu() {
   const firstName = profile?.name?.trim().split(/\s+/)[0] ?? null;
 
   const clear = () => { setQ(""); setCat("all"); setDiet("all"); setFavsOnly(false); setCap(0); setSort("rec"); };
-  const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => {}} onSet={(n) => cart.set(i.id, n)} />;
-  const featuredCard = (i: FoodItem) => <DishCard key={i.id} featured item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => {}} onSet={(n) => cart.set(i.id, n)} />;
+  const openDish = (i: FoodItem) => {
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches) {
+      setSheet(null);
+      nav(`/item/${i.id}`);
+    } else {
+      setOpen(i);
+    }
+  };
+  const card = (i: FoodItem) => <DishCard key={i.id} item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => openDish(i)} onSet={(n) => cart.set(i.id, n)} />;
+  const featuredCard = (i: FoodItem) => <DishCard key={i.id} featured item={i} inCart={cart.lines[i.id] ?? 0} canOrder={canOrder} onOpen={() => openDish(i)} onSet={(n) => cart.set(i.id, n)} />;
   const renderFeed = (items: FoodItem[]) => (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{items.slice(0, 4).map(card)}</div>
@@ -133,7 +143,7 @@ export default function Menu() {
               cartLines={cart.lines}
               canOrder={canOrder}
               onSeeAll={() => setSheet("popular")}
-              onOpen={() => {}}
+              onOpen={openDish}
               onAdd={(id, qty) => cart.set(id, qty)}
             />
           )}
@@ -201,6 +211,8 @@ export default function Menu() {
           {settings.fssai && <p className="text-xs text-muted">{T.menuPre.fssai(settings.fssai)}</p>}
         </footer>
       )}
+
+      <ItemSheet item={open} canOrder={canOrder} onClose={() => setOpen(null)} />
 
       <Sheet open={sheet === "filters"} onClose={() => setSheet(null)} title={T.home.filters}>
         <div className="space-y-5">

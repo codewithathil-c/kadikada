@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Flame, Heart, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData, useTick } from "@/lib/data";
@@ -13,6 +13,7 @@ import { Empty, ErrorBox, Skeleton, useToast } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { HeartButton } from "@/components/HeartButton";
 import { ItemPhoto, TagDot } from "@/components/ItemPhoto";
+import { ItemSheet } from "@/components/ItemSheet";
 import { QtyStepper } from "@/components/QtyStepper";
 import { T, dishName } from "@/lib/strings";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,15 @@ export default function Favourites() {
   const cart = useCart();
   const toast = useToast();
   const { settings, slots } = useShop();
+  const [open, setOpen] = useState<FoodItem | null>(null);
+  const nav = useNavigate();
+  const openDish = (item: FoodItem) => {
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches) {
+      nav(`/item/${item.id}`);
+    } else {
+      setOpen(item);
+    }
+  };
   const [filter, setFilter] = useState<Filter>("all");
   const ids = favs.ids;
 
@@ -125,7 +135,7 @@ export default function Favourites() {
             const isTrending = trendingIds.has(item.id);
             return (
               <div key={item.id} className="flex items-center gap-3.5 rounded-2xl border border-black/[0.06] bg-white p-3 shadow-card">
-                <div aria-label={dishName(item)} className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl text-left">
+                <button type="button" onClick={() => openDish(item)} aria-label={dishName(item)} className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl text-left">
                   <ItemPhoto url={item.photo_url} tag={item.tag} className={cn("h-full w-full", sold && "opacity-50 grayscale")} />
                   <span className="pointer-events-none absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md bg-white/95 shadow-xs">
                     {isTrending ? <Flame size={14} className="fill-brand text-brand" /> : <TagDot tag={item.tag} />}
@@ -135,12 +145,12 @@ export default function Favourites() {
                       <span className="rounded-full bg-ink/85 px-2 py-0.5 text-[10px] font-bold text-white">{T.menu.soldOut}</span>
                     </span>
                   )}
-                </div>
+                </button>
 
                 <div className="min-w-0 flex-1">
-                  <p className="block w-full truncate text-left text-[15px] font-extrabold text-ink">
+                  <button type="button" onClick={() => openDish(item)} className="block w-full truncate text-left text-[15px] font-extrabold text-ink">
                     {dishName(item)}
-                  </p>
+                  </button>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                     <TagDot tag={item.tag} />
                     <span className="shrink-0">{T.tag[item.tag]}</span>
@@ -196,6 +206,7 @@ export default function Favourites() {
         </div>
       )}
 
+      <ItemSheet item={open} canOrder={canOrder} onClose={() => setOpen(null)} />
     </div>
   );
 }

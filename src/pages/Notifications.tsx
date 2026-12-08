@@ -4,7 +4,6 @@ import { useNotifications } from "@/lib/notifications";
 import { istDate, timeAgo } from "@/lib/format";
 import { Empty, PageHead } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
-import { AlertsCard } from "@/components/AlertsCard";
 import { T } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { Notif } from "@/lib/types";
@@ -26,7 +25,6 @@ export default function Notifications() {
   return (
     <div className="space-y-4">
       <PageHead title={T.notif.title}>{unread > 0 && <Button size="sm" variant="soft" onClick={markAllRead}><CheckCheck size={16} />{T.notif.markAll}</Button>}</PageHead>
-      <AlertsCard />
       {!list.length ? <Empty emoji="🔔" title={T.notif.emptyTitle} hint={T.notif.emptyHint} /> : groups.map((g) => (
         <section key={g.title} className="space-y-2">
           <h2 className="px-1 text-xs font-extrabold uppercase tracking-wide text-muted">{g.title}</h2>

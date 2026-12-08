@@ -7,7 +7,6 @@ import { useAuth } from "@/lib/auth";
 import { useShop } from "@/lib/shop";
 import { cleanPhone, istDate, PHONE_RE, showPhone } from "@/lib/format";
 import { waLink } from "@/lib/schedule";
-import { AlertsCard } from "@/components/AlertsCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, useAction, useToast } from "@/components/ui/kit";
@@ -106,8 +105,6 @@ export default function MakerProfile() {
           </Button>
         )}
       </Card>
-
-      <AlertsCard />
 
       <div className="space-y-2.5">
         <Link

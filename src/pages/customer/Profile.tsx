@@ -10,7 +10,6 @@ import { Avatar, Field, Input, Skeleton, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AddressForm } from "@/components/AddressForm";
-import { AlertsCard } from "@/components/AlertsCard";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Link } from "react-router-dom";
 import { T } from "@/lib/strings";
@@ -150,7 +149,6 @@ function MyProfile() {
 
       <InstallCard />
       <LangSwitch />
-      <AlertsCard />
       <Button variant="outline" size="lg" className="w-full" onClick={signOut}><LogOut size={18} />{T.common.signOut}</Button>
       {editing && <AddressForm key={editing === "new" ? "new" : editing.id} open onClose={() => setEditing(null)} initial={editing === "new" ? null : editing} onSaved={() => addrs.reload()} />}
     </div>

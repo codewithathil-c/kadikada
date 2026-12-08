@@ -80,7 +80,7 @@ export function OrderView({ data, onCancel }: { data: OrderData; onCancel: (reas
 
       <Card className="space-y-2.5 p-4">
         <h2 className="font-extrabold">{T.orders.summary}</h2>
-        {items.map((i, k) => <div key={i.id ?? k} className="flex justify-between gap-3 text-[15px]"><span><span className="font-bold">{i.qty}×</span> {dishName(i)}</span><span className="font-semibold">{inr(i.price * i.qty)}</span></div>)}
+        {items.map((i, k) => <div key={i.id ?? k} className="flex justify-between gap-3 text-[15px]"><span><span className="font-bold">{i.qty}×</span> {dishName(i)}</span><span className="font-normal">{inr(i.price * i.qty)}</span></div>)}
         <div className="space-y-1.5 border-t border-dashed border-black/15 pt-3 text-sm">
           <div className="flex justify-between text-muted"><span>{T.cart.itemTotal}</span><span>{inr(o.subtotal)}</span></div>
           <div className="flex justify-between text-muted"><span>{T.cart.deliveryFee}</span><span>{inr(o.delivery_charge)}</span></div>

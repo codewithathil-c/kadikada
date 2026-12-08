@@ -197,7 +197,7 @@ export default function Cart() {
                 >
                   <Trash2 size={15} />
                 </button>
-                <span className="text-base font-extrabold text-ink">{inr(i.price * q)}</span>
+                <span className="text-base font-normal text-ink">{inr(i.price * q)}</span>
               </div>
             </div>
           );

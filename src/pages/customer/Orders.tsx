@@ -172,7 +172,7 @@ function OrderCard({
                   <span className="truncate">{dateText}</span>
                 </span>
               </div>
-              <span className="shrink-0 text-[17px] font-extrabold text-ink">{inr(total)}</span>
+              <span className="shrink-0 text-[17px] font-normal text-ink">{inr(total)}</span>
             </div>
           </Link>
           <div className="flex items-center gap-2 pt-0.5">

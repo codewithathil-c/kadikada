@@ -152,7 +152,7 @@ export function PopularFloatingCard({
                   <p className="mt-0.5 flex items-center gap-1 text-xs text-muted"><TagDot tag={m.tag} className="h-3.5 w-3.5" />{T.tag[m.tag]}</p>
                 </button>
                 <div className="mt-1 flex items-center justify-between">
-                  <span className="text-sm font-bold text-brand">{inr(m.price)}</span>
+                  <span className="text-sm font-normal text-brand">{inr(m.price)}</span>
                   {sold || !canOrder ? null : inCart > 0 ? (
                     <QtyStepper size="sm" qty={inCart} max={m.qty} onChange={(n) => onAdd(m.id, n)} />
                   ) : (

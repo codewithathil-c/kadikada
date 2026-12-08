@@ -33,11 +33,11 @@ export function DishCard({ item, inCart, canOrder, onOpen, onSet, featured }: { 
             <h3 className={cn("line-clamp-2 font-extrabold leading-snug", featured ? "text-base" : "text-[15px] font-bold")}>{item.name}</h3>
             {item.description && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{item.description}</p>}
           </button>
-          {featured && <p className="shrink-0 text-base font-extrabold">{inr(item.price)}</p>}
+          {featured && <p className="shrink-0 text-base font-normal">{inr(item.price)}</p>}
         </div>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           {!featured ? (
-            <div><p className="text-lg font-extrabold leading-none">{inr(item.price)}</p><p className="mt-1 text-[11px] text-muted">{T.menu.perUnit(T.unit[item.unit])}</p></div>
+            <div><p className="text-lg font-normal leading-none">{inr(item.price)}</p><p className="mt-1 text-[11px] text-muted">{T.menu.perUnit(T.unit[item.unit])}</p></div>
           ) : (
             <p className="text-xs font-medium text-muted">{T.menu.perUnit(T.unit[item.unit])}</p>
           )}

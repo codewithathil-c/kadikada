@@ -148,7 +148,7 @@ export default function Favourites() {
                     <span className="shrink-0">{T.tag[item.tag]}</span>
                     {item.description && <span className="truncate">· {item.description}</span>}
                   </div>
-                  <p className="mt-2 text-lg font-extrabold leading-none text-brand">{inr(item.price)}</p>
+                  <p className="mt-2 text-lg font-normal leading-none text-brand">{inr(item.price)}</p>
                   <p className="mt-0.5 text-[11px] text-muted">{T.menu.perUnit(T.unit[item.unit])}</p>
                 </div>
 

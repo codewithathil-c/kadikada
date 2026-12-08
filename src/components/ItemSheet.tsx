@@ -49,7 +49,7 @@ export function ItemSheet({ item, canOrder, onClose }: { item: FoodItem | null; 
         <div className="relative -mt-7 rounded-t-[26px] bg-white pt-4">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl font-extrabold leading-snug">{item.name}</h2>
-            <span className="shrink-0 rounded-full bg-brand px-3 py-1 text-sm font-extrabold text-white shadow-sm">{inr(item.price)}</span>
+            <span className="shrink-0 rounded-full bg-brand px-3 py-1 text-sm font-normal text-white shadow-sm">{inr(item.price)}</span>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">

@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail, Phone, User } from "lucide-react";
 import { supabase, fetchAuthSettings } from "@/lib/supabase";
@@ -25,8 +24,7 @@ function readUrlError(): string | null {
   return d ? d.replace(/\+/g, " ") : null;
 }
 
-export default function Login({ onGuest }: { onGuest?: () => void }) {
-  const nav = useNavigate();
+export default function Login({ onGuest: _onGuest }: { onGuest?: () => void }) {
   const [step, setStep] = useState<"name" | "auth">(() => {
     try { return localStorage.getItem("kadiveetta.pendingName") ? "auth" : "name"; } catch { return "name"; }
   });
@@ -35,7 +33,8 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
   });
   const [method, setMethod] = useState<Method>("email");
   const [mode, setMode] = useState<Mode>("signup");
-  const [emailStep, setEmailStep] = useState<"email" | "password">("email");
+  const [emailStep, setEmailStep] = useState<"email" | "otp" | "password">("email");
+  const [verifyToken, setVerifyToken] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -51,8 +50,8 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
 
   useEffect(() => { fetchAuthSettings().then((s) => setGoogle(!!s?.google)); }, []);
 
-  const go = (m: Mode) => { setMode(m); setEmailStep("email"); setEmailOtp(""); setError(null); setInfo(null); setResendTo(null); setPassword(""); setConfirm(""); };
-  const switchMethod = (m: Method) => { setMethod(m); setMode("login"); setEmailStep("email"); setEmailOtp(""); setOtpSent(false); setOtp(""); setError(null); setInfo(null); setResendTo(null); };
+  const go = (m: Mode) => { setMode(m); setEmailStep("email"); setEmailOtp(""); setVerifyToken(""); setError(null); setInfo(null); setResendTo(null); setPassword(""); setConfirm(""); };
+  const switchMethod = (m: Method) => { setMethod(m); setMode("login"); setEmailStep("email"); setEmailOtp(""); setVerifyToken(""); setOtpSent(false); setOtp(""); setError(null); setInfo(null); setResendTo(null); };
   const fail = (err: unknown, em: string) => { const f = friendlyAuthError(err); setError(f.msg); setResendTo(f.unconfirmed ? em : null); };
 
   const submitPhone = async (e: React.FormEvent) => {
@@ -103,7 +102,7 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
         const res = await fetch("/api/verify-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: em, otp: emailOtp.trim(), password, name: cleanName }),
+          body: JSON.stringify({ email: em, verifyToken, password, name: cleanName }),
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -161,10 +160,37 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
     try {
       await sendEmailOtp(em);
       setEmailOtp("");
-      setEmailStep("password");
+      setVerifyToken("");
+      setEmailStep("otp");
       setInfo(`We sent a 6-digit verification code to ${em}`);
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const verifyEmailOtpStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null); setInfo(null);
+    const em = email.trim().toLowerCase();
+    if (!/^\d{6}$/.test(emailOtp.trim())) {
+      return setError("Enter the 6-digit verification code");
+    }
+    setBusy("form");
+    try {
+      const res = await fetch("/api/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em, otp: emailOtp.trim(), checkOnly: true }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(body.error || "Incorrect verification code");
+      setVerifyToken(body.verifyToken || "");
+      setEmailStep("password");
+      setInfo("Email verified! Now create a password for your account.");
+    } catch {
+      setError("Could not verify code. Please try again.");
     } finally {
       setBusy(null);
     }
@@ -185,11 +211,6 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
     try { localStorage.setItem("kadiveetta.pendingName", clean); } catch { /* private mode */ }
     setMode("signup");
     setStep("auth");
-  };
-
-  const handleGuest = () => {
-    onGuest?.();
-    nav("/");
   };
 
   const [showPw, setShowPw] = useState(false);
@@ -264,9 +285,6 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
                   {T.auth.tabLogin}
                 </button>
               </p>
-              <button type="button" onClick={handleGuest} className="font-bold text-brand/85 hover:text-brand">
-                ← {T.auth.browseAsGuest}
-              </button>
             </div>
           </>
         ) : (
@@ -422,6 +440,66 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
                   </Button>
                 </div>
               </form>
+            ) : mode === "signup" && emailStep === "otp" ? (
+              <form onSubmit={verifyEmailOtpStep} className="space-y-4">
+                <div className="rounded-2xl bg-brand-50/70 px-3.5 py-2.5 text-xs font-medium text-ink/80">
+                  Verifying <span className="font-bold text-ink">{email.trim().toLowerCase()}</span>
+                </div>
+
+                <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+                  <input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    autoFocus
+                    maxLength={6}
+                    value={emailOtp}
+                    onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="Enter 6-digit email OTP"
+                    className="h-12 w-full bg-transparent px-1 text-[15px] font-semibold tracking-widest text-ink outline-none placeholder:tracking-normal placeholder:font-medium placeholder:text-black/40"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={async () => {
+                      setBusy("resend"); setError(null);
+                      try {
+                        await sendEmailOtp(email.trim().toLowerCase());
+                        setInfo("New verification code sent.");
+                      } catch (err) {
+                        setError((err as Error).message);
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                    className="shrink-0 text-xs font-bold text-brand hover:underline disabled:opacity-50"
+                  >
+                    Resend
+                  </button>
+                </div>
+
+                {error && <Alert tone="error">{error}</Alert>}
+                {info && <Alert tone="info">{info}</Alert>}
+
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={() => { setEmailStep("email"); setEmailOtp(""); setError(null); setInfo(null); }}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"
+                  >
+                    <ArrowLeft size={16} />
+                    Change email
+                  </button>
+                  <Button
+                    type="submit"
+                    disabled={busy !== null || emailOtp.trim().length < 6}
+                    className="h-11 rounded-full bg-gradient-to-r from-[#FF6D1F] to-[#E03D18] px-6 text-sm font-bold text-white shadow-md hover:opacity-95"
+                  >
+                    {loading && <Spinner className="text-white" />}
+                    Verify OTP
+                  </Button>
+                </div>
+              </form>
             ) : (
               <form onSubmit={submit} className="space-y-3" noValidate={false}>
                 <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
@@ -429,50 +507,16 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
                   <input
                     type="email"
                     required
+                    disabled={mode === "signup"}
                     autoComplete="email"
                     inputMode="email"
                     autoCapitalize="none"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
-                    className="h-12 w-full bg-transparent px-3 text-[15px] font-medium text-ink outline-none placeholder:text-black/40"
+                    className="h-12 w-full bg-transparent px-3 text-[15px] font-medium text-ink outline-none placeholder:text-black/40 disabled:opacity-70"
                   />
                 </div>
-
-                {mode === "signup" && (
-                  <>
-                    <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
-                      <input
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        required
-                        maxLength={6}
-                        value={emailOtp}
-                        onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="Enter 6-digit email OTP"
-                        className="h-12 w-full bg-transparent px-1 text-[15px] font-semibold tracking-widest text-ink outline-none placeholder:tracking-normal placeholder:font-medium placeholder:text-black/40"
-                      />
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={async () => {
-                          setBusy("resend"); setError(null);
-                          try {
-                            await sendEmailOtp(email.trim().toLowerCase());
-                            setInfo("New verification code sent.");
-                          } catch (err) {
-                            setError((err as Error).message);
-                          } finally {
-                            setBusy(null);
-                          }
-                        }}
-                        className="shrink-0 text-xs font-bold text-brand hover:underline disabled:opacity-50"
-                      >
-                        Resend
-                      </button>
-                    </div>
-                  </>
-                )}
 
                 {mode !== "forgot" && (
                   <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
@@ -567,9 +611,6 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
                       {mode === "signup" ? T.auth.tabLogin : T.auth.tabSignup}
                     </button>
                   </p>
-                  <button type="button" onClick={handleGuest} className="font-bold text-brand/85 hover:text-brand">
-                    ← {T.auth.browseAsGuest}
-                  </button>
                 </div>
               </>
             )}

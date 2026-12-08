@@ -13,3 +13,5 @@ create table if not exists email_otps (
 
 alter table email_otps enable row level security;
 revoke all on email_otps from public, anon, authenticated;
+grant all on email_otps to service_role;
+notify pgrst, 'reload schema';

@@ -66,6 +66,7 @@ export default function Cart() {
   const [pay, setPay] = useState<PayMethod>("cod");
   const [choice, setChoice] = useState<string | null>(null);   // "date|slotId"
   const [done, setDone] = useState<Placed | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const { run, busy } = useAction();
   const ids = Object.keys(lines);
 
@@ -106,8 +107,6 @@ export default function Cart() {
     : !guest && !addr ? T.cart.reasonAddress : short > 0 ? T.cart.reasonMin(inr(short)) : null;
   const canPlace = !reason && rows.length === ids.length;
   const upiOk = !!settings?.upi_id;
-
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const place = () => run(async () => {
     const p_items = ids.map((id) => ({ item_id: id, qty: lines[id] }));

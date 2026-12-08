@@ -8,7 +8,7 @@ import {
   parseBody,
   type ApiReq,
   type ApiRes,
-} from "./_otp";
+} from "./_otp.js";
 
 export default async function handler(req: ApiReq, res: ApiRes) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });

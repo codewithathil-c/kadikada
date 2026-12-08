@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils";
 type Mode = "login" | "signup" | "forgot";
 type Method = "phone" | "email";
 
+const DISPOSABLE_DOMAINS = new Set([
+  "mailinator.com", "yopmail.com", "tempmail.com", "temp-mail.org", "10minutemail.com",
+  "guerrillamail.com", "sharklasers.com", "trashmail.com", "throwawaymail.com", "fakeinbox.com",
+]);
+
 /** Errors the OAuth provider sends back in the URL (?error_description=…) */
 function readUrlError(): string | null {
   const q = new URLSearchParams(window.location.search + "&" + window.location.hash.replace(/^#/, ""));
@@ -30,10 +35,12 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
   });
   const [method, setMethod] = useState<Method>("email");
   const [mode, setMode] = useState<Mode>("signup");
+  const [emailStep, setEmailStep] = useState<"email" | "password">("email");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [email, setEmail] = useState("");
+  const [emailOtp, setEmailOtp] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState<"form" | "google" | "resend" | null>(null);
@@ -44,8 +51,8 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
 
   useEffect(() => { fetchAuthSettings().then((s) => setGoogle(!!s?.google)); }, []);
 
-  const go = (m: Mode) => { setMode(m); setError(null); setInfo(null); setResendTo(null); setPassword(""); setConfirm(""); };
-  const switchMethod = (m: Method) => { setMethod(m); setMode("login"); setOtpSent(false); setOtp(""); setError(null); setInfo(null); setResendTo(null); };
+  const go = (m: Mode) => { setMode(m); setEmailStep("email"); setEmailOtp(""); setError(null); setInfo(null); setResendTo(null); setPassword(""); setConfirm(""); };
+  const switchMethod = (m: Method) => { setMethod(m); setMode("login"); setEmailStep("email"); setEmailOtp(""); setOtpSent(false); setOtp(""); setError(null); setInfo(null); setResendTo(null); };
   const fail = (err: unknown, em: string) => { const f = friendlyAuthError(err); setError(f.msg); setResendTo(f.unconfirmed ? em : null); };
 
   const submitPhone = async (e: React.FormEvent) => {
@@ -93,17 +100,18 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
         if (cleanName) {
           try { localStorage.setItem("kadiveetta.pendingName", cleanName); } catch { /* private mode */ }
         }
-        const { data, error } = await supabase.auth.signUp({
-          email: em,
-          password,
-          options: {
-            emailRedirectTo: window.location.origin,
-            ...(cleanName ? { data: { name: cleanName } } : {}),
-          },
+        const res = await fetch("/api/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: em, otp: emailOtp.trim(), password, name: cleanName }),
         });
-        if (error) throw error;
-        if (data.user && (data.user.identities?.length ?? 1) === 0) { setMode("login"); setError(T.auth.errors.exists); }   // already registered
-        else if (!data.session) { setInfo(T.auth.checkEmail); setResendTo(em); }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 409) setMode("login");
+          return setError(body.error || "Verification failed");
+        }
+        const { error: loginErr } = await supabase.auth.signInWithPassword({ email: em, password });
+        if (loginErr) throw loginErr;
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(em, { redirectTo: window.location.origin });
         if (error) throw error;
@@ -113,9 +121,53 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
   };
 
   const signInGoogle = async () => {
-    setError(null); setBusy("google");
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+    setError(null);
+    if (!google) {
+      return setError("Google sign-in is not enabled yet. Enable Google provider in Supabase Authentication.");
+    }
+    setBusy("google");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+    });
     if (error) { fail(error, ""); setBusy(null); }
+  };
+
+  const sendEmailOtp = async (em: string) => {
+    const res = await fetch("/api/send-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: em }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 409) setMode("login");
+      throw new Error(body.error || "Could not send verification code");
+    }
+  };
+
+  const continueEmailStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null); setInfo(null);
+    const em = email.trim().toLowerCase();
+    const domain = em.split("@")[1] ?? "";
+    if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+      return setError(T.auth.errors.badEmail);
+    }
+    if (DISPOSABLE_DOMAINS.has(domain)) {
+      return setError("Please use a valid, non-disposable email address.");
+    }
+    setBusy("form");
+    try {
+      await sendEmailOtp(em);
+      setEmailOtp("");
+      setEmailStep("password");
+      setInfo(`We sent a 6-digit verification code to ${em}`);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
   };
 
   const resend = async () => {
@@ -221,14 +273,22 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
           <>
             <div className="text-center">
               <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-                {mode === "signup" ? "Create your account" : mode === "login" ? "Welcome back" : T.auth.forgotTitle}
+                {mode === "signup" && method === "email" && emailStep === "email"
+                  ? "Enter your email to continue"
+                  : mode === "signup"
+                    ? "Create your account"
+                    : mode === "login"
+                      ? "Welcome back"
+                      : T.auth.forgotTitle}
               </h1>
               <p className="mt-1 text-sm text-muted">
-                {mode === "signup"
-                  ? (name.trim() ? `Hi ${name.trim()}, sign up to order homemade snacks` : "Sign up to order your favorite homemade snacks")
-                  : mode === "login"
-                    ? "Log in to your account to continue"
-                    : T.auth.forgotHint}
+                {mode === "signup" && method === "email" && emailStep === "email"
+                  ? (name.trim() ? `Hi ${name.trim()}, verify with your email or Google` : "Sign up with your email or Google account")
+                  : mode === "signup"
+                    ? (name.trim() ? `Hi ${name.trim()}, sign up to order homemade snacks` : "Sign up to order your favorite homemade snacks")
+                    : mode === "login"
+                      ? "Log in to your account to continue"
+                      : T.auth.forgotHint}
               </p>
             </div>
 
@@ -297,6 +357,71 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
                   {otpSent ? T.auth.verifyOtp : T.auth.sendOtp}
                 </Button>
               </form>
+            ) : mode === "signup" && emailStep === "email" ? (
+              <form onSubmit={continueEmailStep} className="space-y-4" noValidate={false}>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-ink">
+                    Email Address <span className="text-brand">*</span>
+                  </label>
+                  <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+                    <Mail size={18} className="shrink-0 text-black/45" />
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="h-12 w-full bg-transparent px-3 text-[15px] font-medium text-ink outline-none placeholder:text-black/40"
+                    />
+                  </div>
+                </div>
+
+                {google && (
+                  <>
+                    <div className="flex items-center gap-3 text-xs text-black/45">
+                      <hr className="flex-1 border-black/10" />or<hr className="flex-1 border-black/10" />
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-12 w-full rounded-2xl border-black/12 bg-white text-[15px] font-semibold text-ink shadow-card hover:bg-black/[0.02]"
+                      onClick={signInGoogle}
+                      disabled={busy !== null}
+                    >
+                      {busy === "google" ? <Spinner /> : (
+                        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+                      )}
+                      Continue with Google
+                    </Button>
+                  </>
+                )}
+
+                {error && <Alert tone="error">{error}</Alert>}
+                {info && <Alert tone="info">{info}</Alert>}
+
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => { setStep("name"); setError(null); setInfo(null); }}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"
+                  >
+                    <ArrowLeft size={16} />
+                    {T.common.back}
+                  </button>
+                  <Button
+                    type="submit"
+                    disabled={busy !== null}
+                    className="h-11 rounded-full bg-gradient-to-r from-[#FF6D1F] to-[#E03D18] px-6 text-sm font-bold text-white shadow-md hover:opacity-95"
+                  >
+                    Continue
+                    <ArrowRight size={16} />
+                  </Button>
+                </div>
+              </form>
             ) : (
               <form onSubmit={submit} className="space-y-3" noValidate={false}>
                 <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
@@ -313,6 +438,41 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
                     className="h-12 w-full bg-transparent px-3 text-[15px] font-medium text-ink outline-none placeholder:text-black/40"
                   />
                 </div>
+
+                {mode === "signup" && (
+                  <>
+                    <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+                      <input
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        required
+                        maxLength={6}
+                        value={emailOtp}
+                        onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="Enter 6-digit email OTP"
+                        className="h-12 w-full bg-transparent px-1 text-[15px] font-semibold tracking-widest text-ink outline-none placeholder:tracking-normal placeholder:font-medium placeholder:text-black/40"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={async () => {
+                          setBusy("resend"); setError(null);
+                          try {
+                            await sendEmailOtp(email.trim().toLowerCase());
+                            setInfo("New verification code sent.");
+                          } catch (err) {
+                            setError((err as Error).message);
+                          } finally {
+                            setBusy(null);
+                          }
+                        }}
+                        className="shrink-0 text-xs font-bold text-brand hover:underline disabled:opacity-50"
+                      >
+                        Resend
+                      </button>
+                    </div>
+                  </>
+                )}
 
                 {mode !== "forgot" && (
                   <div className="relative flex items-center rounded-2xl border border-black/[0.08] bg-white px-3.5 shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
@@ -378,14 +538,14 @@ export default function Login({ onGuest }: { onGuest?: () => void }) {
               <button type="button" className="w-full text-center text-sm font-bold text-brand hover:underline" onClick={() => go("login")}>{T.auth.backToLogin}</button>
             ) : (
               <>
-                {google && (
+                {google && !(mode === "signup" && method === "email" && emailStep === "email") && (
                   <>
                     <div className="flex items-center gap-3 text-xs text-black/45"><hr className="flex-1 border-black/10" />or continue with<hr className="flex-1 border-black/10" /></div>
                     <Button variant="outline" className="h-12 w-full rounded-2xl bg-white text-base shadow-card" onClick={signInGoogle} disabled={busy !== null}>
                       {busy === "google" ? <Spinner /> : (
                         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
                       )}
-                      Google
+                      Continue with Google
                     </Button>
                   </>
                 )}

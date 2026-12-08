@@ -39,6 +39,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async (s: Session | null, spinner: boolean) => {
     const my = ++seq.current;
     if (!s) { setProfile(null); setRole(null); setLoadError(null); setLoading(false); return; }
+    if (s.user.email && !s.user.email_confirmed_at) {
+      await supabase.auth.signOut();
+      setSession(null);
+      setProfile(null);
+      setRole(null);
+      setLoadError("Please verify your email address before signing in.");
+      setLoading(false);
+      return;
+    }
     if (spinner) setLoading(true);
     try {
       let [p, r] = await fetchBoth(s.user.id);

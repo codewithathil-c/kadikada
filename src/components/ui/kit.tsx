@@ -70,7 +70,7 @@ export function Switch({ checked, onChange, label, disabled, tone = "brand" }: {
   );
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({ open, onClose, title, wide, children }: { open: boolean; onClose: () => void; title: string; wide?: boolean; children: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
@@ -82,7 +82,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-ink/50 backdrop-blur-[2px] md:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="anim-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-cream p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-float md:max-w-lg md:rounded-3xl"
+        className={cn(
+          "anim-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-cream p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-float md:rounded-3xl",
+          wide ? "md:mx-6 md:max-w-4xl lg:max-w-6xl" : "md:max-w-lg",
+        )}
         onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-black/15 md:hidden" />
         <div className="mb-4 flex items-center justify-between gap-3">

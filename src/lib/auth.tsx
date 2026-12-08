@@ -28,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
   const uidRef = useRef<string | null>(null);
+  const lastLoadRef = useRef<{ uid: string; at: number } | null>(null);
   const seq = useRef(0); // ignore results of outdated loads
 
   const fetchBoth = (uid: string) => Promise.all([
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(prof);
       setRole(rl);
       setLoadError(null);
+      lastLoadRef.current = { uid: s.user.id, at: Date.now() };
     } catch (e) {
       if (my !== seq.current) return;
       setLoadError((e as Error).message);
@@ -71,14 +73,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const changed = uid !== uidRef.current;   // supabase re-emits SIGNED_IN on tab focus: don't flash a spinner for that
       uidRef.current = uid;
       setSession(s);
+      // Skip duplicate profile fetches when Supabase emits back-to-back INITIAL_SESSION / SIGNED_IN / TOKEN_REFRESHED
+      const recent = uid && lastLoadRef.current?.uid === uid && Date.now() - lastLoadRef.current.at < 15000;
+      if (!changed && recent && event !== "USER_UPDATED") return;
       setTimeout(() => load(s, changed), 0);   // never call supabase inside this callback directly
     });
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
-  // pick up role/block changes made by the admin when the user returns to the app
+  // pick up role/block changes made by the admin when the user returns to the app (throttled to 30s)
   useEffect(() => {
-    const f = () => document.visibilityState === "visible" && session && load(session, false);
+    const f = () => {
+      if (document.visibilityState !== "visible" || !session) return;
+      const recent = lastLoadRef.current?.uid === session.user.id && Date.now() - lastLoadRef.current.at < 30000;
+      if (!recent) load(session, false);
+    };
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
   }, [session, load]);

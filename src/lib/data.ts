@@ -17,8 +17,14 @@ export function useLive(tables: string[], cb: () => void, enabled = true) {
       }),
     );
     ch.subscribe();
-    // also refresh when the phone comes back to the foreground
-    const vis = () => document.visibilityState === "visible" && ref.current();
+    // also refresh when the phone comes back to the foreground (throttled to avoid bursts)
+    let lastVis = Date.now();
+    const vis = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastVis < 10000) return;
+      lastVis = Date.now();
+      ref.current();
+    };
     document.addEventListener("visibilitychange", vis);
     return () => {
       clearTimeout(t);

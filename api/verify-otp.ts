@@ -66,7 +66,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("verify-otp error:", err);
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = err instanceof Error ? err.message : (err as { message?: string })?.message ?? JSON.stringify(err);
     if (/Missing (SUPABASE|SMTP|OTP)/i.test(msg)) return res.status(500).json({ error: msg });
     return res.status(500).json({ error: `Could not verify code: ${msg}` });
   }

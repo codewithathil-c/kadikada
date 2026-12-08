@@ -83,7 +83,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("send-otp error:", err);
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = err instanceof Error ? err.message : (err as { message?: string })?.message ?? JSON.stringify(err);
     if (/Missing (SUPABASE|SMTP|OTP)/i.test(msg)) return res.status(500).json({ error: msg });
     if (/email_otps/i.test(msg)) return res.status(500).json({ error: "Database missing email_otps table (run 015_email_otp.sql)" });
     if (/Invalid login|auth|535|EAUTH/i.test(msg)) return res.status(500).json({ error: "SMTP login failed — check SMTP_USER and Gmail App Password (SMTP_PASS)" });

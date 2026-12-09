@@ -121,6 +121,9 @@ function AppRoutes() {
         <Route path="/" element={<Login onGuest={enterGuest} />} />
         <Route path="/login" element={<Login onGuest={enterGuest} />} />
         <Route path="/track/:token" element={<Track />} />
+        {["/profile", "/orders", "/orders/*", "/cart", "/favourites", "/notifications", "/admin", "/admin/*", "/maker", "/maker/*", "/delivery", "/delivery/*"].map((p) => (
+          <Route key={p} path={p} element={<Navigate to="/login" replace />} />
+        ))}
         <Route path="*" element={<NotFound home="/" standalone />} />
       </Routes>
     );

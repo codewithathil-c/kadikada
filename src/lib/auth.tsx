@@ -116,7 +116,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session, profile, role, loading, loadError, recovery,
     finishRecovery: () => setRecovery(false),
     refresh: () => load(session, false),
-    signOut: async () => { await detachThisDevice(); await supabase.auth.signOut(); },
+    signOut: async () => {
+      await detachThisDevice();
+      await supabase.auth.signOut();
+      if (window.location.pathname !== "/login") {
+        window.history.replaceState(null, "", "/login");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
+    },
   };
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

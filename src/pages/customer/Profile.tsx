@@ -133,7 +133,7 @@ function MyProfile() {
       <section id="saved-addresses" className="space-y-2.5">
         <div className="flex items-center justify-between"><h2 className="text-base font-extrabold">{T.profile.addresses}</h2><Button size="sm" variant="soft" onClick={() => setEditing("new")}><Plus size={16} strokeWidth={3} />{T.common.add}</Button></div>
         {addrs.loading ? <Skeleton className="h-20" /> : !addrs.data?.length ? (
-          <Card className="flex flex-col items-center gap-1 p-6 text-center"><img src="/avatars/empty-address.png" alt="" className="-mb-6 h-48 w-auto object-contain select-none sm:-mb-8 sm:h-56" draggable={false} /><p className="font-bold">{T.profile.noAddresses}</p><p className="text-sm text-muted">{T.profile.noAddressesHint}</p></Card>
+          <Card className="flex flex-col items-center gap-1 p-6 text-center"><img src="/avatars/empty-address.webp" alt="" className="-mb-6 h-48 w-auto object-contain select-none sm:-mb-8 sm:h-56" draggable={false} /><p className="font-bold">{T.profile.noAddresses}</p><p className="text-sm text-muted">{T.profile.noAddressesHint}</p></Card>
         ) : addrs.data.map((a) => (
           <Card key={a.id} className="flex items-start gap-3 p-3.5">
             <span className="mt-0.5 rounded-full bg-brand-50 p-2 text-brand"><MapPin size={18} /></span>

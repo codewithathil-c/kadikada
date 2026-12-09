@@ -203,7 +203,7 @@ function OrderCard({
 function TabEmpty({ tab }: { tab: OrdersTab }) {
   const title =
     tab === "ongoing" ? "No ongoing orders" : tab === "cancelled" ? "No cancelled orders" : "No past orders";
-  return <Empty icon={tab === "ongoing" ? <Truck className="h-8 w-8 text-brand" /> : undefined} image={tab === "ongoing" ? undefined : "/avatars/empty-orders.png"} title={title} hint={T.orders.emptyHint} />;
+  return <Empty icon={tab === "ongoing" ? <Truck className="h-8 w-8 text-brand" /> : undefined} image={tab === "ongoing" ? undefined : "/avatars/empty-orders.webp"} title={title} hint={T.orders.emptyHint} />;
 }
 
 /** Guests: orders placed on this phone, looked up by their private links. */
@@ -238,7 +238,7 @@ function GuestOrders() {
     <div className="space-y-5 pb-4">
       <OrdersTitle />
       {!data?.length ? (
-        <Empty image="/avatars/empty-orders.png" title={T.orders.emptyTitle} hint={T.orders.guestHint}>
+        <Empty image="/avatars/empty-orders.webp" title={T.orders.emptyTitle} hint={T.orders.guestHint}>
           <Link to="/"><Button size="lg">{T.cart.browse}</Button></Link>
         </Empty>
       ) : (
@@ -334,7 +334,7 @@ function MyOrders() {
     return (
       <div className="space-y-5">
         <OrdersTitle />
-        <Empty image="/avatars/empty-orders.png" title={T.orders.emptyTitle} hint={T.orders.emptyHint}>
+        <Empty image="/avatars/empty-orders.webp" title={T.orders.emptyTitle} hint={T.orders.emptyHint}>
           <Link to="/"><Button size="lg">{T.cart.browse}</Button></Link>
         </Empty>
       </div>

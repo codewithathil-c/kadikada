@@ -115,7 +115,7 @@ export default function Favourites() {
       ) : error ? (
         <ErrorBox message={error} retry={reload} />
       ) : !items.length ? (
-        <Empty image="/avatars/empty-saved.png" imageClassName="mb-2 h-44 sm:h-52" title={T.fav.emptyTitle} hint={T.fav.emptyHint}>
+        <Empty image="/avatars/empty-saved.webp" imageClassName="mb-2 h-44 sm:h-52" title={T.fav.emptyTitle} hint={T.fav.emptyHint}>
           <Link to="/"><Button size="lg">{T.fav.browse}</Button></Link>
         </Empty>
       ) : !visible.length ? (

@@ -66,16 +66,13 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     await mailer.sendMail({
       from: `Luqma <${from}>`,
       to: email,
-      subject: `${code} is your Luqma verification code`,
-      text: `Your Luqma verification code is ${code}. It expires in 10 minutes. Do not share this code with anyone.`,
+      subject: `Your Luqma security code: ${code}`,
+      text: `We received a request to confirm email verification on your Luqma account. Use this code:\n\n${code}\n\nThis code expires in 10 minutes. If you did not request it, you can safely ignore this email.`,
       html: `
-        <div style="font-family:Poppins,Arial,sans-serif;max-width:460px;margin:0 auto;padding:24px;border:1px solid #f0e6e0;border-radius:16px;">
-          <h2 style="margin:0 0 8px;color:#18181b;">Verify your email</h2>
-          <p style="margin:0 0 20px;color:#52525b;font-size:14px;">Enter this 6-digit code to finish creating your Luqma account:</p>
-          <div style="font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:16px;background:#fff3f0;color:#e84225;border-radius:12px;">
-            ${code}
-          </div>
-          <p style="margin:20px 0 0;color:#71717a;font-size:12px;">This code expires in 10 minutes. If you didn't request it, you can ignore this email.</p>
+        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;font-size:14px;line-height:1.6;">
+          <p style="margin:0 0 16px;">We received a request to confirm <strong>email verification</strong> on your Luqma account. Use this code:</p>
+          <p style="margin:0 0 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:24px;font-weight:700;letter-spacing:2px;color:#111827;">${code}</p>
+          <p style="margin:0;color:#374151;">This code expires in 10 minutes. If you did not request it, you can safely ignore this email.</p>
         </div>
       `,
     });

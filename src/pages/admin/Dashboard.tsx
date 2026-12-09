@@ -158,7 +158,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            {greetText}, {firstName} 👋
+            {greetText}, {firstName}
           </h1>
           <p className="text-sm text-muted">
             Here&apos;s your kitchen overview for{" "}

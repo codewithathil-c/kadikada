@@ -25,7 +25,7 @@ export default function Notifications() {
   return (
     <div className="space-y-4">
       <PageHead title={T.notif.title}>{unread > 0 && <Button size="sm" variant="soft" onClick={markAllRead}><CheckCheck size={16} />{T.notif.markAll}</Button>}</PageHead>
-      {!list.length ? <Empty emoji="🔔" title={T.notif.emptyTitle} hint={T.notif.emptyHint} /> : groups.map((g) => (
+      {!list.length ? <Empty image="/avatars/empty-notifications.png" title={T.notif.emptyTitle} hint={T.notif.emptyHint} /> : groups.map((g) => (
         <section key={g.title} className="space-y-2">
           <h2 className="px-1 text-xs font-extrabold uppercase tracking-wide text-muted">{g.title}</h2>
           {g.items.map((n) => {

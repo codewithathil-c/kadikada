@@ -17,10 +17,16 @@ export function ErrorBox({ message, retry }: { message: string; retry?: () => vo
     </div>
   );
 }
-export function Empty({ emoji = "🍽️", title, hint, children }: { emoji?: string; title: string; hint?: string; children?: ReactNode }) {
+export function Empty({ emoji, icon, image, imageClassName, title, hint, children }: { emoji?: string; icon?: ReactNode; image?: string; imageClassName?: string; title: string; hint?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 py-14 text-center">
-      <div className="text-5xl">{emoji}</div>
+      {image ? (
+        <img src={image} alt="" className={cn("w-auto object-contain select-none", imageClassName ?? "-mb-8 h-56 sm:-mb-10 sm:h-64")} draggable={false} />
+      ) : icon ? (
+        <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50">{icon}</div>
+      ) : emoji ? (
+        <div className="text-5xl">{emoji}</div>
+      ) : null}
       <p className="text-lg font-semibold">{title}</p>
       {hint && <p className="max-w-xs text-sm text-black/60">{hint}</p>}
       {children}

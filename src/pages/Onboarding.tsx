@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth, homeFor } from "@/lib/auth";
 import { cleanPhone, PHONE_RE } from "@/lib/format";
@@ -31,7 +31,7 @@ export default function Onboarding() {
     <div className="min-h-dvh bg-gradient-to-b from-brand-100 via-brand-50 to-cream">
       <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-5">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-3xl bg-white text-5xl shadow-float">👋</div>
+          <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-3xl bg-white shadow-float"><Sparkles className="h-9 w-9 text-brand" /></div>
           <h1 className="text-2xl font-extrabold tracking-tight">{T.onboarding.title}</h1>
           <p className="mt-1 text-muted">{T.onboarding.hint}</p>
         </div>

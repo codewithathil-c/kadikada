@@ -91,7 +91,7 @@ export default function Cart() {
 
   if (done) return <Success p={done} pay={pay} />;
   if (items.loading || addrs.loading) return <Loading />;
-  if (!ids.length) return <Empty emoji="🛒" title={T.cart.emptyTitle} hint={T.cart.emptyHint}><Link to="/"><Button size="lg">{T.cart.browse}</Button></Link></Empty>;
+  if (!ids.length) return <Empty image="/avatars/empty-cart.png" title={T.cart.emptyTitle} hint={T.cart.emptyHint}><Link to="/"><Button size="lg">{T.cart.browse}</Button></Link></Empty>;
 
   const rows = (items.data ?? []).filter((i) => lines[i.id]);
   const subtotal = rows.reduce((s, i) => s + i.price * lines[i.id], 0);

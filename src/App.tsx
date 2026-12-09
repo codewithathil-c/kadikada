@@ -15,6 +15,7 @@ import Setup from "@/pages/Setup";
 import Login from "@/pages/Login";
 import Onboarding, { profileComplete } from "@/pages/Onboarding";
 import ResetPassword from "@/pages/ResetPassword";
+import NotFound from "@/pages/NotFound";
 import { Button } from "@/components/ui/button";
 import Notifications from "@/pages/Notifications";
 import Menu from "@/pages/customer/Menu";
@@ -89,7 +90,8 @@ function CustomerRoutes({ guest }: { guest?: boolean }) {
         <Route path="/profile" element={<Profile />} />
         {!guest && <Route path="/orders/:id" element={<OrderDetail />} />}
         {!guest && <Route path="/notifications" element={<Notifications />} />}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound home="/" showCustomerLinks />} />
       </Route>
     </Routes>
   );
@@ -116,8 +118,10 @@ function AppRoutes() {
     }
     return (
       <Routes>
+        <Route path="/" element={<Login onGuest={enterGuest} />} />
+        <Route path="/login" element={<Login onGuest={enterGuest} />} />
         <Route path="/track/:token" element={<Track />} />
-        <Route path="*" element={<Login onGuest={enterGuest} />} />
+        <Route path="*" element={<NotFound home="/" standalone />} />
       </Routes>
     );
   }
@@ -149,7 +153,9 @@ function AppRoutes() {
       <Route path="/admin/new-order" element={<AdminNewOrder />} />
       <Route path="/admin/report" element={<AdminReport />} />
       <Route path="/notifications" element={<Notifications />} />
-      <Route path="*" element={<Navigate to="/admin" replace />} />
+      <Route path="/" element={<Navigate to="/admin" replace />} />
+      <Route path="/login" element={<Navigate to="/admin" replace />} />
+      <Route path="*" element={<NotFound home="/admin" />} />
     </Route></Routes>
   );
   if (role === "maker") return (
@@ -158,7 +164,9 @@ function AppRoutes() {
       <Route path="/maker/earnings" element={<MakerEarnings />} />
       <Route path="/maker/profile" element={<MakerProfile />} />
       <Route path="/notifications" element={<Notifications />} />
-      <Route path="*" element={<Navigate to={homeFor(role)} replace />} />
+      <Route path="/" element={<Navigate to={homeFor(role)} replace />} />
+      <Route path="/login" element={<Navigate to={homeFor(role)} replace />} />
+      <Route path="*" element={<NotFound home={homeFor(role)} />} />
     </Route></Routes>
   );
   if (role === "delivery") return (
@@ -167,7 +175,9 @@ function AppRoutes() {
       <Route path="/delivery/summary" element={<DeliverySummary />} />
       <Route path="/delivery/account" element={<DeliveryAccount />} />
       <Route path="/notifications" element={<Notifications />} />
-      <Route path="*" element={<Navigate to={homeFor(role)} replace />} />
+      <Route path="/" element={<Navigate to={homeFor(role)} replace />} />
+      <Route path="/login" element={<Navigate to={homeFor(role)} replace />} />
+      <Route path="*" element={<NotFound home={homeFor(role)} />} />
     </Route></Routes>
   );
   return <CustomerRoutes />;

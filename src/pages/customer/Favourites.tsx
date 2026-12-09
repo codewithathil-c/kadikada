@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Flame, Heart, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
+import { Flame, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData, useTick } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
@@ -78,14 +78,9 @@ export default function Favourites() {
 
   return (
     <div className="space-y-4 pb-24 md:pb-6">
-      <div className="flex items-center gap-3.5 pt-1">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand">
-          <Heart size={22} />
-        </span>
-        <div>
-          <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-ink">Saved snacks</h1>
-          <p className="text-sm text-muted">Your favorite snacks, always at hand.</p>
-        </div>
+      <div className="pt-1">
+        <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-ink">Saved snacks</h1>
+        <p className="text-sm text-muted">Your favorite snacks, always at hand.</p>
       </div>
 
       {!loading && !error && items.length > 0 && (
@@ -120,7 +115,7 @@ export default function Favourites() {
       ) : error ? (
         <ErrorBox message={error} retry={reload} />
       ) : !items.length ? (
-        <Empty emoji="💛" title={T.fav.emptyTitle} hint={T.fav.emptyHint}>
+        <Empty image="/avatars/empty-saved.png" imageClassName="mb-2 h-44 sm:h-52" title={T.fav.emptyTitle} hint={T.fav.emptyHint}>
           <Link to="/"><Button size="lg">{T.fav.browse}</Button></Link>
         </Empty>
       ) : !visible.length ? (

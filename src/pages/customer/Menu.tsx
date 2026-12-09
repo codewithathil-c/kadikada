@@ -134,7 +134,7 @@ export default function Menu() {
         firstName={firstName}
       />
 
-      {loading ? <><Skeleton className="-mt-16 h-36 rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty emoji="🥜" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
+      {loading ? <><Skeleton className="-mt-16 h-36 rounded-3xl" /><DishSkeletons n={4} /></> : error ? <ErrorBox message={error} retry={reload} /> : !data?.length ? <Empty image="/avatars/empty-menu.png" imageClassName="mb-2 h-44 sm:h-52" title={T.menu.emptyTitle} hint={T.menu.emptyHint} /> : (
         <>
           {!browsing && (
             <PopularFloatingCard

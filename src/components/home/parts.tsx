@@ -81,7 +81,7 @@ export function HomeHeader({
         </div>
 
         <h1 className="animate-rise mt-6 text-3xl font-bold leading-tight [animation-delay:0.08s] md:text-5xl">
-          Hungry{firstName ? `, ${firstName}` : ""}? <span className="inline-block origin-bottom-right animate-wiggle">👋</span>
+          Hungry{firstName ? `, ${firstName}` : ""}?
           <span className="block text-lg font-medium opacity-90 md:text-2xl">{T.app.tagline}</span>
         </h1>
 

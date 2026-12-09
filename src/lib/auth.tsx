@@ -53,6 +53,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let [p, r] = await fetchBoth(s.user.id);
       if (p.error) throw p.error;
       if (!p.data) {
+        // Verify the auth user still exists on the server (handles deleted accounts with cached local sessions)
+        const { error: userErr } = await supabase.auth.getUser();
+        if (userErr) {
+          await supabase.auth.signOut({ scope: "local" });
+          if (my !== seq.current) return;
+          setSession(null);
+          setProfile(null);
+          setRole(null);
+          setLoadError(null);
+          return;
+        }
         // account exists but has no profile row (created before the database was ready): create it, then re-read
         const fix = await supabase.rpc("ensure_profile");
         if (fix.error) throw new Error("ensure_profile: " + fix.error.message);

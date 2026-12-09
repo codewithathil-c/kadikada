@@ -19,7 +19,7 @@ export function ErrorBox({ message, retry }: { message: string; retry?: () => vo
 }
 export function Empty({ emoji, icon, image, imageClassName, title, hint, children }: { emoji?: string; icon?: ReactNode; image?: string; imageClassName?: string; title: string; hint?: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-14 text-center">
+    <div className="flex min-h-[62dvh] flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
       {image ? (
         <img src={image} alt="" className={cn("w-auto object-contain select-none", imageClassName ?? "-mb-8 h-56 sm:-mb-10 sm:h-64")} draggable={false} />
       ) : icon ? (

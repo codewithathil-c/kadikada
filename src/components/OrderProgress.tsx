@@ -3,13 +3,17 @@ import { T } from "@/lib/strings";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/lib/types";
 
-export const STEPS = ["placed", "confirmed", "cooking", "ready", "picked_up", "out_for_delivery", "delivered"] as const;
+export const STEPS = ["placed", "confirmed", "picked_up", "delivered"] as const;
 
-/** Seven-step progress tracker. Drawn for use on a dark/brand background. */
+/** Four-step progress tracker. Drawn for use on a dark/brand background. */
 export function OrderProgress({ status, assigned }: { status: OrderStatus; assigned?: boolean }) {
-  const effective: OrderStatus =
-    assigned && (status === "placed" || status === "confirmed" || status === "cooking") ? "ready" : status;
-  const cur = STEPS.indexOf(effective as (typeof STEPS)[number]);
+  const effective: (typeof STEPS)[number] | null =
+    status === "delivered" ? "delivered"
+    : status === "picked_up" || status === "out_for_delivery" ? "picked_up"
+    : status === "confirmed" || status === "cooking" || status === "ready" || (assigned && status === "placed") ? "confirmed"
+    : status === "placed" ? "placed"
+    : null;
+  const cur = effective ? STEPS.indexOf(effective) : -1;
   if (cur < 0) return null;
   return (
     <ol className="flex items-start" aria-label={T.orders.timeline}>

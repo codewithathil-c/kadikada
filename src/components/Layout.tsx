@@ -183,14 +183,8 @@ function CustomerWaveHeader({
   ];
 
   return (
-    <header className="relative overflow-hidden bg-gradient-to-br from-[#FF6D1F] via-[#FF5412] to-[#E03D18] pb-8 text-white md:pb-10">
-      {/* Layered organic wave highlights */}
-      <svg aria-hidden viewBox="0 0 1440 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full opacity-25">
-        <path d="M0,40 C280,140 540,-20 880,75 C1120,140 1300,60 1440,20 L1440,0 L0,0 Z" fill="#FFB347" />
-        <path d="M0,135 C340,65 720,185 1100,90 C1280,45 1375,85 1440,105 L1440,220 L0,220 Z" fill="#9E2208" />
-      </svg>
-
-      <div className="relative mx-auto max-w-6xl px-5 pt-4 md:px-8 md:pt-6">
+    <header className="relative overflow-hidden rounded-b-[28px] bg-brand pb-4 text-white shadow-sm md:pb-5">
+      <div className="relative mx-auto max-w-6xl px-5 pt-4 md:px-8 md:pt-5">
         <nav className="mb-4 hidden items-center justify-between md:flex" aria-label="Primary">
           {showBack ? (
             <button
@@ -274,11 +268,6 @@ function CustomerWaveHeader({
           </Link>
         </div>
       </div>
-
-      {/* Smooth wave transition into the white page body */}
-      <svg aria-hidden viewBox="0 0 1440 44" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px h-6 w-full text-cream">
-        <path d="M0,18 C360,46 1080,-6 1440,24 L1440,44 L0,44 Z" fill="currentColor" />
-      </svg>
     </header>
   );
 }

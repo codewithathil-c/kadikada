@@ -78,10 +78,12 @@ export default function Favourites() {
 
   return (
     <div className="space-y-4 pb-24 md:pb-6">
-      <div className="pt-1">
-        <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-ink">Saved snacks</h1>
-        <p className="text-sm text-muted">Your favorite snacks, always at hand.</p>
-      </div>
+      {(loading || error || items.length > 0) && (
+        <div className="pt-1">
+          <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-ink">Saved snacks</h1>
+          <p className="text-sm text-muted">Your favorite snacks, always at hand.</p>
+        </div>
+      )}
 
       {!loading && !error && items.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

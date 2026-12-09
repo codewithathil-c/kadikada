@@ -55,6 +55,7 @@ export default function Cart() {
   const { lines, set, clear } = useCart();
   const { settings, slots, areas } = useShop();
   const [picked, setPicked] = useState<string | null>(null);
+  const [step, setStep] = useState<"review" | "checkout">("review");
   const stored = useSelectedAddress();
   const [adding, setAdding] = useState(false);
   const [addrSheet, setAddrSheet] = useState(false);
@@ -102,9 +103,12 @@ export default function Cart() {
   const hasAddr = guest ? !!gArea : !!addr;
   const problem = rows.find((i) => !i.available || i.approval !== "approved" || i.qty < lines[i.id]);
   const short = settings ? Math.max(0, settings.min_order - subtotal) : 0;
-  const reason = !settings?.is_open ? (settings?.closed_message || T.menuPre.paused) : profile?.blocked ? T.cart.reasonBlocked : problem ? T.cart.fixItems : !sel ? T.checkout.reasonSlot
+  const reviewReason = !settings?.is_open ? (settings?.closed_message || T.menuPre.paused) : profile?.blocked ? T.cart.reasonBlocked : problem ? T.cart.fixItems : short > 0 ? T.cart.reasonMin(inr(short)) : null;
+  const canConfirm = !reviewReason && rows.length === ids.length;
+  const reason = reviewReason
+    ?? (!sel ? T.checkout.reasonSlot
     : guest && (g.name.trim().length < 2 || !PHONE_RE.test(g.phone)) ? T.checkout.reasonName : guest && (!g.house.trim() || !gArea) ? T.checkout.reasonHouse
-    : !guest && !addr ? T.cart.reasonAddress : short > 0 ? T.cart.reasonMin(inr(short)) : null;
+    : !guest && !addr ? T.cart.reasonAddress : null);
   const canPlace = !reason && rows.length === ids.length;
   const upiOk = !!settings?.upi_id;
 
@@ -149,15 +153,19 @@ export default function Cart() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => nav(-1)}
+            onClick={() => (step === "checkout" ? setStep("review") : nav(-1))}
             aria-label={T.common.back}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand transition hover:bg-brand-100"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">Your Cart</h1>
-            <p className="text-xs text-muted">Review your order and place it.</p>
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+              {step === "review" ? "Your Cart" : "Delivery & Checkout"}
+            </h1>
+            <p className="text-xs text-muted">
+              {step === "review" ? "Review your items and confirm your order." : "Choose when to deliver, address & payment."}
+            </p>
           </div>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand">
@@ -166,64 +174,67 @@ export default function Cart() {
         </span>
       </div>
 
-      <div className="space-y-3">
-        {rows.map((i) => {
-          const bad = i.qty < lines[i.id] || !i.available;
-          const q = lines[i.id];
-          return (
-            <div key={i.id} className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-3 shadow-card">
-              <ItemPhoto url={i.photo_url} tag={i.tag} className="h-20 w-20 shrink-0 rounded-xl" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <TagDot tag={i.tag} />
-                  <p className="truncate text-[15px] font-extrabold text-ink">{dishName(i)}</p>
+      {step === "review" ? (
+        <div className="space-y-3">
+          {rows.map((i) => {
+            const bad = i.qty < lines[i.id] || !i.available;
+            const q = lines[i.id];
+            return (
+              <div key={i.id} className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-3 shadow-card">
+                <ItemPhoto url={i.photo_url} tag={i.tag} className="h-20 w-20 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <TagDot tag={i.tag} />
+                    <p className="truncate text-[15px] font-extrabold text-ink">{dishName(i)}</p>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">{inr(i.price)} {T.menu.perUnit(T.unit[i.unit])}</p>
+                  {bad && <p className="mt-0.5 text-xs font-semibold text-red-700">{i.qty <= 0 || !i.available ? T.menu.soldOut : T.menu.fewLeft(i.qty)}</p>}
+                  <div className="mt-2 inline-flex items-center rounded-full bg-brand-50 px-1 py-0.5 text-brand">
+                    <button
+                      type="button"
+                      aria-label={T.common.less}
+                      onClick={() => { navigator.vibrate?.(8); set(i.id, q - 1); }}
+                      className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand-100 active:scale-90"
+                    >
+                      <Minus size={14} strokeWidth={3} />
+                    </button>
+                    <span className="min-w-7 text-center text-sm font-extrabold text-ink">{q}</span>
+                    <button
+                      type="button"
+                      aria-label={T.common.more1}
+                      disabled={q >= Math.max(i.qty, 0)}
+                      onClick={() => { navigator.vibrate?.(8); set(i.id, q + 1); }}
+                      className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand-100 active:scale-90 disabled:opacity-40"
+                    >
+                      <Plus size={14} strokeWidth={3} />
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-0.5 text-xs text-muted">{inr(i.price)} {T.menu.perUnit(T.unit[i.unit])}</p>
-                {bad && <p className="mt-0.5 text-xs font-semibold text-red-700">{i.qty <= 0 || !i.available ? T.menu.soldOut : T.menu.fewLeft(i.qty)}</p>}
-                <div className="mt-2 inline-flex items-center rounded-full bg-brand-50 px-1 py-0.5 text-brand">
+                <div className="flex shrink-0 flex-col items-end justify-between self-stretch">
                   <button
                     type="button"
-                    aria-label={T.common.less}
-                    onClick={() => { navigator.vibrate?.(8); set(i.id, q - 1); }}
-                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand-100 active:scale-90"
+                    aria-label={T.common.delete}
+                    onClick={() => { navigator.vibrate?.(8); set(i.id, 0); }}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-500 transition hover:bg-red-100"
                   >
-                    <Minus size={14} strokeWidth={3} />
+                    <Trash2 size={15} />
                   </button>
-                  <span className="min-w-7 text-center text-sm font-extrabold text-ink">{q}</span>
-                  <button
-                    type="button"
-                    aria-label={T.common.more1}
-                    disabled={q >= Math.max(i.qty, 0)}
-                    onClick={() => { navigator.vibrate?.(8); set(i.id, q + 1); }}
-                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-brand-100 active:scale-90 disabled:opacity-40"
-                  >
-                    <Plus size={14} strokeWidth={3} />
-                  </button>
+                  <span className="text-base font-normal text-ink">{inr(i.price * q)}</span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col items-end justify-between self-stretch">
-                <button
-                  type="button"
-                  aria-label={T.common.delete}
-                  onClick={() => { navigator.vibrate?.(8); set(i.id, 0); }}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-500 transition hover:bg-red-100"
-                >
-                  <Trash2 size={15} />
-                </button>
-                <span className="text-base font-normal text-ink">{inr(i.price * q)}</span>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
 
-        <Link
-          to="/"
-          className="flex items-center justify-center gap-1.5 rounded-2xl bg-brand-50 py-3 text-sm font-bold text-brand transition hover:bg-brand-100"
-        >
-          <Plus size={16} strokeWidth={3} />
-          {T.cart.addMore}
-        </Link>
-      </div>
+          <Link
+            to="/"
+            className="flex items-center justify-center gap-1.5 rounded-2xl bg-brand-50 py-3 text-sm font-bold text-brand transition hover:bg-brand-100"
+          >
+            <Plus size={16} strokeWidth={3} />
+            {T.cart.addMore}
+          </Link>
+        </div>
+      ) : (
+        <>
 
       <Section icon={CalendarClock} title={T.checkout.when}>
         <div className="grid grid-cols-4 gap-2">
@@ -420,8 +431,10 @@ export default function Cart() {
 
       <Section icon={CreditCard} title={T.checkout.pay}>
         <div className="space-y-2" role="radiogroup">
-          {(["cod", "upi_later", "upi_now"] as PayMethod[]).filter((m) => m === "cod" || upiOk).map((m) => {
-            const on = pay === m, Icon = m === "cod" ? Banknote : m === "upi_later" ? QrCode : Smartphone;
+          {([
+            { id: "cod" as PayMethod, title: T.checkout.payOpts.cod[0], desc: T.checkout.payOpts.cod[1], Icon: Banknote },
+          ]).map(({ id: m, title, desc, Icon }) => {
+            const on = pay === m;
             return (
               <button
                 key={m}
@@ -436,8 +449,8 @@ export default function Cart() {
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><Icon size={20} /></span>
                 <span className="flex-1">
-                  <span className="block text-sm font-extrabold text-ink">{T.checkout.payOpts[m][0]}</span>
-                  <span className="block text-xs text-muted">{T.checkout.payOpts[m][1]}</span>
+                  <span className="block text-sm font-extrabold text-ink">{title}</span>
+                  <span className="block text-xs text-muted">{desc}</span>
                 </span>
                 <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-brand" : "border-black/25")}>
                   {on && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
@@ -447,36 +460,62 @@ export default function Cart() {
           })}
         </div>
       </Section>
+        </>
+      )}
 
       <StickyBar>
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-3 shadow-float">
-          {reason && (
-            <p className="mb-2 flex items-start gap-1.5 text-xs font-semibold text-amber-900">
-              <Info size={14} className="mt-px shrink-0" />
-              {reason}
-            </p>
-          )}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+        {step === "review" ? (
+          <div className="rounded-2xl border border-black/[0.06] bg-white p-3 shadow-float">
+            {reviewReason && (
+              <p className="mb-2 flex items-start gap-1.5 text-xs font-semibold text-amber-900">
+                <Info size={14} className="mt-px shrink-0" />
+                {reviewReason}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-medium text-muted">{T.cart.total}</p>
-                <p className="text-xl font-extrabold leading-none text-ink">{inr(subtotal + charge)}</p>
+                <p className="text-[11px] font-medium text-muted">Subtotal ({count} {count === 1 ? "item" : "items"})</p>
+                <p className="text-xl font-extrabold leading-none text-ink">{inr(subtotal)}</p>
               </div>
-              <div className="border-l border-black/10 pl-3 text-[11px] leading-snug text-muted">
-                <p><span className="font-bold text-ink">{inr(subtotal)}</span> (Items)</p>
-                <p><span className="font-bold text-ink">{hasAddr ? (charge ? inr(charge) : T.cart.free) : "—"}</span> (Delivery fee)</p>
-              </div>
+              <Button
+                disabled={!canConfirm}
+                onClick={() => { setStep("checkout"); window.scrollTo(0, 0); }}
+                className="rounded-full bg-gradient-to-r from-[#FF6D1F] to-[#E03D18] px-5 py-3 text-sm font-bold text-white shadow-md hover:opacity-95"
+              >
+                Confirm order
+              </Button>
             </div>
-            <Button
-              disabled={!canPlace || busy}
-              onClick={place}
-              className="rounded-full bg-gradient-to-r from-[#FF6D1F] to-[#E03D18] px-5 py-3 text-sm font-bold text-white shadow-md hover:opacity-95"
-            >
-              <Bike size={17} />
-              {busy ? T.cart.placing : T.cart.place}
-            </Button>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-2xl border border-black/[0.06] bg-white p-3 shadow-float">
+            {reason && (
+              <p className="mb-2 flex items-start gap-1.5 text-xs font-semibold text-amber-900">
+                <Info size={14} className="mt-px shrink-0" />
+                {reason}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div>
+                  <p className="text-[11px] font-medium text-muted">{T.cart.total}</p>
+                  <p className="text-xl font-extrabold leading-none text-ink">{inr(subtotal + charge)}</p>
+                </div>
+                <div className="border-l border-black/10 pl-3 text-[11px] leading-snug text-muted">
+                  <p><span className="font-bold text-ink">{inr(subtotal)}</span> (Items)</p>
+                  <p><span className="font-bold text-ink">{hasAddr ? (charge ? inr(charge) : T.cart.free) : "—"}</span> (Delivery fee)</p>
+                </div>
+              </div>
+              <Button
+                disabled={!canPlace || busy}
+                onClick={place}
+                className="rounded-full bg-gradient-to-r from-[#FF6D1F] to-[#E03D18] px-5 py-3 text-sm font-bold text-white shadow-md hover:opacity-95"
+              >
+                <Bike size={17} />
+                {busy ? T.cart.placing : T.cart.place}
+              </Button>
+            </div>
+          </div>
+        )}
       </StickyBar>
 
       <Sheet open={dateSheet} onClose={() => setDateSheet(false)} title={T.checkout.when}>

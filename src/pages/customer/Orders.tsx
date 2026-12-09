@@ -236,7 +236,7 @@ function GuestOrders() {
 
   return (
     <div className="space-y-5 pb-4">
-      <OrdersTitle />
+      {!!data?.length && <OrdersTitle />}
       {!data?.length ? (
         <Empty image="/avatars/empty-orders.webp" title={T.orders.emptyTitle} hint={T.orders.guestHint}>
           <Link to="/"><Button size="lg">{T.cart.browse}</Button></Link>
@@ -333,7 +333,6 @@ function MyOrders() {
   if (!data?.length) {
     return (
       <div className="space-y-5">
-        <OrdersTitle />
         <Empty image="/avatars/empty-orders.webp" title={T.orders.emptyTitle} hint={T.orders.emptyHint}>
           <Link to="/"><Button size="lg">{T.cart.browse}</Button></Link>
         </Empty>

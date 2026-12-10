@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText, Wallet } from "lucide-react";
+import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MonitorSmartphone, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText, Wallet } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
 import { ShopProvider } from "@/lib/shop";
 import { CartProvider, useCart } from "@/lib/cart";
@@ -44,6 +44,7 @@ const AdminActivity = lazy(() => import("@/pages/admin/AdminActivity"));
 const AdminMore = lazy(() => import("@/pages/admin/AdminMore"));
 const AdminNewOrder = lazy(() => import("@/pages/admin/AdminNewOrder"));
 const AdminReport = lazy(() => import("@/pages/admin/AdminReport"));
+const AdminDevices = lazy(() => import("@/pages/admin/AdminDevices"));
 
 const makerNav: NavItem[] = [
   { to: "/maker/items", label: T.nav.myItems, icon: Package },
@@ -66,6 +67,7 @@ const adminNav: NavItem[] = [
   { to: "/admin/makers", label: T.admin.makers, icon: ChefHat, mobile: false },
   { to: "/admin/delivery", label: T.admin.deliveryBoys, icon: Bike, mobile: false },
   { to: "/admin/settings", label: T.admin.settings, icon: Settings, mobile: false },
+  { to: "/admin/devices", label: "Devices", icon: MonitorSmartphone, mobile: false },
   { to: "/admin/activity", label: T.admin.activity, icon: ScrollText, mobile: false },
 ];
 
@@ -151,6 +153,7 @@ function AppRoutes() {
       <Route path="/admin/makers" element={<AdminMakers />} />
       <Route path="/admin/delivery" element={<AdminDelivery />} />
       <Route path="/admin/settings" element={<AdminSettings />} />
+      <Route path="/admin/devices" element={<AdminDevices />} />
       <Route path="/admin/activity" element={<AdminActivity />} />
       <Route path="/admin/more" element={<AdminMore />} />
       <Route path="/admin/new-order" element={<AdminNewOrder />} />

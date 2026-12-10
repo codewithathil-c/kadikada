@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BarChart3, Bike, ChefHat, LogOut, PhoneCall, ScrollText, Settings } from "lucide-react";
+import { BarChart3, Bike, ChefHat, LogOut, MonitorSmartphone, PhoneCall, ScrollText, Settings } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { PageHead } from "@/components/ui/kit";
 import { Card } from "@/components/ui/card";
@@ -7,7 +7,7 @@ import { T } from "@/lib/strings";
 
 export default function AdminMore() {
   const { signOut } = useAuth();
-  const links = [["/admin/new-order", T.nav.newOrder, PhoneCall], ["/admin/report", T.nav.report, BarChart3], ["/admin/makers", T.admin.makers, ChefHat], ["/admin/delivery", T.admin.deliveryBoys, Bike], ["/admin/settings", T.admin.settings, Settings], ["/admin/activity", T.admin.activity, ScrollText]] as const;
+  const links = [["/admin/new-order", T.nav.newOrder, PhoneCall], ["/admin/report", T.nav.report, BarChart3], ["/admin/makers", T.admin.makers, ChefHat], ["/admin/delivery", T.admin.deliveryBoys, Bike], ["/admin/settings", T.admin.settings, Settings], ["/admin/devices", "Devices", MonitorSmartphone], ["/admin/activity", T.admin.activity, ScrollText]] as const;
   return (
     <div className="space-y-3">
       <PageHead title={T.common.more} />

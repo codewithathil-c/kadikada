@@ -78,6 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRole(rl);
       setLoadError(null);
       lastLoadRef.current = { uid: s.user.id, at: Date.now() };
+      if (rl === "admin") {
+        const ua = navigator.userAgent || "";
+        const device_type = /ipad|tablet/i.test(ua) ? "tablet" : /android|iphone|mobile/i.test(ua) ? "mobile" : "desktop";
+        const os = /android/i.test(ua) ? "Android" : /iphone|ipad|ios/i.test(ua) ? "iOS" : /windows/i.test(ua) ? "Windows" : /mac os|macintosh/i.test(ua) ? "macOS" : /linux/i.test(ua) ? "Linux" : "Unknown";
+        const browser = /edg\//i.test(ua) ? "Microsoft Edge" : /chrome|crios/i.test(ua) ? "Google Chrome" : /firefox|fxios/i.test(ua) ? "Firefox" : /safari/i.test(ua) ? "Safari" : "Browser";
+        const device_name = os === "iOS" ? (/ipad/i.test(ua) ? "iPad" : "iPhone") : os === "macOS" ? "Mac" : os;
+        void supabase.rpc("admin_register_device", { p_device_type: device_type, p_os: os, p_browser: browser, p_device_name: device_name }).then(() => {}, () => {});
+      }
     } catch (e) {
       if (my !== seq.current) return;
       setLoadError((e as Error).message);
@@ -101,16 +109,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
-  // pick up role/block changes made by the admin when the user returns to the app (throttled to 30s)
+  // pick up role/block changes (and remote session revocations) when the user returns to the app (throttled to 30s)
   useEffect(() => {
-    const f = () => {
+    const f = async () => {
       if (document.visibilityState !== "visible" || !session) return;
+      if (role === "admin") {
+        const { error } = await supabase.auth.getUser();
+        if (error) {
+          await supabase.auth.signOut({ scope: "local" });
+          try { sessionStorage.setItem("kadiveetta.justSignedOut", "1"); } catch { /* ignore */ }
+          if (window.location.pathname !== "/login") {
+            window.history.replaceState(null, "", "/login");
+            window.dispatchEvent(new PopStateEvent("popstate"));
+          }
+          return;
+        }
+      }
       const recent = lastLoadRef.current?.uid === session.user.id && Date.now() - lastLoadRef.current.at < 30000;
       if (!recent) load(session, false);
     };
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
-  }, [session, load]);
+  }, [session, role, load]);
 
   const value: Ctx = {
     session, profile, role, loading, loadError, recovery,

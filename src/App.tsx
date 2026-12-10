@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import { BarChart3, Bike, ChefHat, ClipboardList, Heart, Home, LayoutDashboard, MonitorSmartphone, MoreHorizontal, Package, PhoneCall, ReceiptText, ShoppingCart, User, Users, Settings, ScrollText, Wallet } from "lucide-react";
 import { AuthProvider, homeFor, useAuth } from "@/lib/auth";
 import { ShopProvider } from "@/lib/shop";
@@ -227,6 +228,7 @@ export default function App() {
                   <Suspense fallback={<Loading />}><AppRoutes /></Suspense>
                 </RouteErrorBoundary>
                 <PwaBanners />
+                <Analytics />
               </NotificationsProvider>
             </CartProvider>
           </ShopProvider>

@@ -214,7 +214,7 @@ begin
   delete from auth.refresh_tokens where session_id = p_session_id and user_id::uuid = v_uid;
   delete from auth.sessions where id = p_session_id and user_id = v_uid;
 
-  insert into activity_log (actor_id, action, target_type, target_id, meta)
+  insert into activity_log (actor_id, action, entity, entity_id, details)
   values (v_uid, 'admin_session_revoked', 'session', p_session_id::text, jsonb_build_object('session_id', p_session_id));
 end;
 $$;

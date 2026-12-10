@@ -72,6 +72,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (my !== seq.current) return;
       const prof = (p.data as Profile) ?? null, rl = (r.data?.role as Role) ?? "customer";
+      if (rl === "admin") {
+        const { error: sessErr } = await supabase.auth.getUser();
+        if (sessErr) {
+          await supabase.auth.signOut({ scope: "local" });
+          if (my !== seq.current) return;
+          try { sessionStorage.setItem("kadiveetta.justSignedOut", "1"); } catch { /* ignore */ }
+          setSession(null);
+          setProfile(null);
+          setRole(null);
+          setLoadError(null);
+          if (window.location.pathname !== "/login") {
+            window.history.replaceState(null, "", "/login");
+            window.dispatchEvent(new PopStateEvent("popstate"));
+          }
+          return;
+        }
+      }
       // first visit on this phone: use the language saved on the account (makers default to Malayalam)
       if (!savedLang()) { const want = prof?.language ?? (rl === "maker" ? "ml" : "en"); if (want !== lang) { setLang(want); return; } setLang(want, false); }
       setProfile(prof);
@@ -109,27 +126,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
-  // pick up role/block changes (and remote session revocations) when the user returns to the app (throttled to 30s)
+  // pick up role/block changes and remote session revocations immediately on focus, visibility, or every 10s for admin
   useEffect(() => {
+    const kickIfRevoked = async () => {
+      if (role !== "admin" || !session) return false;
+      const { error } = await supabase.auth.getUser();
+      if (!error) return false;
+      await supabase.auth.signOut({ scope: "local" });
+      try { sessionStorage.setItem("kadiveetta.justSignedOut", "1"); } catch { /* ignore */ }
+      setSession(null);
+      setProfile(null);
+      setRole(null);
+      if (window.location.pathname !== "/login") {
+        window.history.replaceState(null, "", "/login");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
+      return true;
+    };
     const f = async () => {
       if (document.visibilityState !== "visible" || !session) return;
-      if (role === "admin") {
-        const { error } = await supabase.auth.getUser();
-        if (error) {
-          await supabase.auth.signOut({ scope: "local" });
-          try { sessionStorage.setItem("kadiveetta.justSignedOut", "1"); } catch { /* ignore */ }
-          if (window.location.pathname !== "/login") {
-            window.history.replaceState(null, "", "/login");
-            window.dispatchEvent(new PopStateEvent("popstate"));
-          }
-          return;
-        }
-      }
+      if (await kickIfRevoked()) return;
       const recent = lastLoadRef.current?.uid === session.user.id && Date.now() - lastLoadRef.current.at < 30000;
       if (!recent) load(session, false);
     };
+    const onFocus = () => { void kickIfRevoked(); };
     document.addEventListener("visibilitychange", f);
-    return () => document.removeEventListener("visibilitychange", f);
+    window.addEventListener("focus", onFocus);
+    const id = role === "admin" && session ? window.setInterval(() => {
+      if (document.visibilityState === "visible") void kickIfRevoked();
+    }, 10_000) : undefined;
+    return () => {
+      document.removeEventListener("visibilitychange", f);
+      window.removeEventListener("focus", onFocus);
+      if (id !== undefined) clearInterval(id);
+    };
   }, [session, role, load]);
 
   const value: Ctx = {

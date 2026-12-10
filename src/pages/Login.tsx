@@ -24,15 +24,27 @@ function readUrlError(): string | null {
   return d ? d.replace(/\+/g, " ") : null;
 }
 
+function takeSignedOutFlag(): boolean {
+  try {
+    const v = sessionStorage.getItem("kadiveetta.justSignedOut") === "1";
+    if (v) sessionStorage.removeItem("kadiveetta.justSignedOut");
+    return v;
+  } catch {
+    return false;
+  }
+}
+
 export default function Login({ onGuest: _onGuest }: { onGuest?: () => void }) {
+  const [signedOutLogin] = useState(() => takeSignedOutFlag() || window.location.pathname === "/login");
   const [step, setStep] = useState<"name" | "auth">(() => {
+    if (signedOutLogin) return "auth";
     try { return localStorage.getItem("kadiveetta.pendingName") ? "auth" : "name"; } catch { return "name"; }
   });
   const [name, setName] = useState(() => {
     try { return localStorage.getItem("kadiveetta.pendingName") || ""; } catch { return ""; }
   });
   const [method, setMethod] = useState<Method>("email");
-  const [mode, setMode] = useState<Mode>("signup");
+  const [mode, setMode] = useState<Mode>(() => (signedOutLogin ? "login" : "signup"));
   const [emailStep, setEmailStep] = useState<"email" | "otp" | "password">("email");
   const [verifyToken, setVerifyToken] = useState("");
   const [phone, setPhone] = useState("");

@@ -119,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut: async () => {
       await detachThisDevice();
       await supabase.auth.signOut();
+      try { sessionStorage.setItem("kadiveetta.justSignedOut", "1"); } catch { /* ignore */ }
       if (window.location.pathname !== "/login") {
         window.history.replaceState(null, "", "/login");
         window.dispatchEvent(new PopStateEvent("popstate"));

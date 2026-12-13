@@ -21,7 +21,7 @@ export function Empty({ emoji, icon, image, imageClassName, title, hint, childre
   return (
     <div className="flex min-h-[62dvh] flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
       {image ? (
-        <img src={image} alt="" className={cn("w-auto object-contain select-none", imageClassName ?? "-mb-8 h-56 sm:-mb-10 sm:h-64")} draggable={false} />
+        <img src={image} alt="" fetchPriority="high" decoding="async" className={cn("w-auto object-contain select-none", imageClassName ?? "-mb-8 h-56 sm:-mb-10 sm:h-64")} draggable={false} />
       ) : icon ? (
         <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50">{icon}</div>
       ) : emoji ? (

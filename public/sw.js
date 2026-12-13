@@ -1,8 +1,18 @@
 /* kadiveetta service worker: offline fallback, asset caching, web push.
    Bump VERSION when this file's caching logic changes. API calls (Supabase) and map tiles are never cached. */
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `kadiveetta-${VERSION}`;
-const PRECACHE = ["/offline.html", "/icon-192.png", "/icon.svg"];
+const PRECACHE = [
+  "/offline.html",
+  "/icon-192.png",
+  "/icon.svg",
+  "/avatars/empty-menu.webp",
+  "/avatars/empty-cart.webp",
+  "/avatars/empty-orders.webp",
+  "/avatars/empty-saved.webp",
+  "/avatars/empty-notifications.webp",
+  "/avatars/empty-address.webp",
+];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -22,6 +32,19 @@ self.addEventListener("fetch", (e) => {
 
   if (req.mode === "navigate") {                                              // pages: always fresh, offline page as fallback
     e.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
+    return;
+  }
+
+  if (url.pathname.startsWith("/avatars/")) {                                 // empty-state illustrations: cache-first
+    e.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      })),
+    );
   }
 });
 

@@ -10,7 +10,7 @@ import { useShop } from "@/lib/shop";
 import { cleanPhone, inr, PHONE_RE, showPhone } from "@/lib/format";
 import { dayName, deliveryChoices, fmtLeft, nextDelivery, slotWindow, t12, todayAt, waLink, ymdIST } from "@/lib/schedule";
 import { saveOrder } from "@/lib/myorders";
-import { Empty, Field, Input, Loading, Select, Sheet, Textarea, useAction } from "@/components/ui/kit";
+import { Empty, ErrorBox, Field, Input, Loading, Select, Sheet, Textarea, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AddressForm } from "@/components/AddressForm";
@@ -52,7 +52,7 @@ export default function Cart() {
   const nav = useNavigate();
   const { session, profile } = useAuth();
   const guest = !session;
-  const { lines, set, clear } = useCart();
+  const { lines, set, clear, replace } = useCart();
   const { settings, slots, areas } = useShop();
   const [picked, setPicked] = useState<string | null>(null);
   const [step, setStep] = useState<"review" | "checkout">("review");
@@ -86,15 +86,24 @@ export default function Cart() {
   const addrs = useData(async () => session
     ? unwrap(await supabase.from("addresses").select("*, delivery_areas(name, charge)").eq("user_id", session.user.id).order("created_at")) as Address[] : [], [session?.user.id]);
   useEffect(() => { if (guest) try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch { /* private mode */ } }, [g, guest]);
+  useEffect(() => {
+    if (items.loading || items.error || !items.data || !ids.length) return;
+    const valid = new Set(items.data.map((i) => i.id));
+    if (ids.some((id) => !valid.has(id) || !(lines[id] > 0))) {
+      const next: Record<string, number> = {};
+      for (const id of ids) if (valid.has(id) && lines[id] > 0) next[id] = lines[id];
+      replace(next);
+    }
+  }, [items.loading, items.error, items.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const addrId = picked ?? addrs.data?.find((a) => a.id === stored)?.id ?? addrs.data?.[0]?.id ?? null;
   const setAddrId = (id: string) => { setPicked(id); setSelectedAddress(id); };
 
   if (done) return <Success p={done} pay={pay} />;
   if (items.loading || addrs.loading) return <Loading />;
-  if (!ids.length) return <Empty image="/avatars/empty-cart.webp" title={T.cart.emptyTitle} hint={T.cart.emptyHint}><Link to="/"><Button size="lg">{T.cart.browse}</Button></Link></Empty>;
-
-  const rows = (items.data ?? []).filter((i) => lines[i.id]);
+  if (items.error) return <ErrorBox message={items.error} retry={items.reload} />;
+  const rows = (items.data ?? []).filter((i) => lines[i.id] > 0);
+  if (!ids.length || !rows.length) return <Empty image="/avatars/empty-cart.webp" title={T.cart.emptyTitle} hint={T.cart.emptyHint}><Link to="/"><Button size="lg">{T.cart.browse}</Button></Link></Empty>;
   const subtotal = rows.reduce((s, i) => s + i.price * lines[i.id], 0);
   const count = rows.reduce((s, i) => s + lines[i.id], 0);
   const addr = addrs.data?.find((a) => a.id === addrId);

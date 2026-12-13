@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Clock, Search } from "lucide-react";
 import { supabase, unwrap } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
-import { showPhone } from "@/lib/format";
+import { fmtDateTime, showPhone } from "@/lib/format";
 import { Avatar, Badge, ErrorBox, Input, PageHead, Select, Skeleton, Tabs, useAction } from "@/components/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { T } from "@/lib/strings";
 import type { Profile, Role } from "@/lib/types";
 
-type U = Profile & { user_roles: { role: Role } | { role: Role }[] | null };
+type U = Profile & {
+  user_roles: { role: Role } | { role: Role }[] | null;
+  last_sign_in_at?: string | null;
+};
 const roleOf = (u: U): Role => (Array.isArray(u.user_roles) ? u.user_roles[0]?.role : u.user_roles?.role) ?? "customer";
 const tone: Record<Role, "red" | "orange" | "blue" | "gray"> = { admin: "red", maker: "orange", delivery: "blue", customer: "gray" };
 
@@ -19,8 +22,17 @@ export default function AdminUsers() {
   const [q, setQ] = useState("");
   const [role, setRole] = useState<"all" | Role>("all");
   const { run, busy } = useAction();
-  const { data, loading, error, reload } = useData(async () =>
-    unwrap(await supabase.from("profiles").select("*, user_roles(role)").order("created_at", { ascending: false })) as U[], [], ["profiles"]);
+  const { data, loading, error, reload } = useData(async () => {
+    const [profilesRes, loginsRes] = await Promise.all([
+      supabase.from("profiles").select("*, user_roles(role)").order("created_at", { ascending: false }),
+      supabase.rpc("admin_user_login_times"),
+    ]);
+    const users = unwrap(profilesRes) as U[];
+    const loginMap = new Map<string, string | null>(
+      ((loginsRes.data as { user_id: string; last_sign_in_at: string | null }[] | null) ?? []).map((r) => [r.user_id, r.last_sign_in_at]),
+    );
+    return users.map((u) => ({ ...u, last_sign_in_at: loginMap.get(u.id) ?? null }));
+  }, [], ["profiles"]);
   if (loading) return <div className="space-y-3"><Skeleton className="h-9 w-32" /><Skeleton className="h-12" /><div className="grid gap-3 md:grid-cols-2"><Skeleton className="h-28" /><Skeleton className="h-28" /></div></div>;
   if (error) return <ErrorBox message={error} retry={reload} />;
   const s = q.trim().toLowerCase();
@@ -41,7 +53,8 @@ export default function AdminUsers() {
               <div className="flex items-start gap-3">
                 <Avatar name={u.name} />
                 <div className="min-w-0 flex-1"><p className="truncate font-bold">{u.name || "—"}{me && <span className="text-xs font-normal text-muted"> ({T.admin.you})</span>}</p>
-                  <p className="truncate text-xs text-muted">{u.email}</p><p className="text-xs text-muted">{showPhone(u.phone)}</p></div>
+                  <p className="truncate text-xs text-muted">{u.email}</p><p className="text-xs text-muted">{showPhone(u.phone)}</p>
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-muted"><Clock size={12} className="shrink-0" /><span>{T.admin.lastLogin}: {u.last_sign_in_at ? fmtDateTime(u.last_sign_in_at) : T.admin.neverLoggedIn}</span></p></div>
                 <div className="flex flex-col items-end gap-1"><Badge tone={tone[roleOf(u)]}>{T.role[roleOf(u)]}</Badge>{u.blocked && <Badge tone="red">{T.admin.blocked}</Badge>}</div>
               </div>
               <div className="flex items-center gap-2">

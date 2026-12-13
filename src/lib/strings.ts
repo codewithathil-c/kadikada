@@ -185,7 +185,7 @@ const en = {
     accept: "Accept order", reject: "Reject", cancelOrder: "Cancel order", assign: "Assign delivery boy", reassign: "Reassign", estimatedIn: "Delivery in about", accepted: "Order accepted",
     assigned: "Delivery boy assigned", deliveryBoy: "Delivery boy", chooseBoy: "Choose…", activeOrders: "active orders", noBoysOnDuty: "No delivery boy is on duty right now.", customer: "Customer",
     notAssigned: "Not assigned yet", notSettled: "Not settled", foodItems: "Food items", noItems: "No items here", approve: "Approve", rejectItem: "Reject item (note for the maker)",
-    users: "Users", searchUsers: "Search name, email or phone", you: "you", blocked: "Blocked", block: "Block", unblock: "Unblock", makers: "Food makers", tapForDays: "Tap to see daily earnings",
+    users: "Users", searchUsers: "Search name, email or phone", you: "you", blocked: "Blocked", block: "Block", unblock: "Unblock", lastLogin: "Last login", neverLoggedIn: "Never", makers: "Food makers", tapForDays: "Tap to see daily earnings",
     deliveryBoys: "Delivery boys", noBoys: "No delivery boys yet", noBoysHint: "Go to Users and change someone's role to Delivery.", markSettled: "Mark cash settled", settledOk: "Marked as settled",
     settings: "Settings", activity: "Activity log", byUser: "User", byAction: "Action", from: "From", to: "To", noActivity: "No activity found", system: "System",
   },
